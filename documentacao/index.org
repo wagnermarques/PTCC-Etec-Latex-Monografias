@@ -3,14 +3,21 @@
 
 * Visao Geral
 
-Este projeto guarda um ou mais livros escritos em LaTeX, cada um em sua propria pasta dentro de =livros/=. Todo o processo de compilacao roda dentro de containers Docker, entao voce nao precisa instalar TeX Live, Pandoc ou qualquer dependencia LaTeX na sua maquina -- so precisa do Docker.
+Este projeto guarda um ou mais livros escritos em LaTeX, cada um em
+sua propria pasta dentro de =livros/=.
+
+Todo o processo de compilação (que gera o pdf de cada livro) roda
+dentro de containers Docker, entao voce nao precisa instalar TeX Live,
+Pandoc ou qualquer dependencia LaTeX na sua maquina.
+
+Entretanto, você vai precisar do docker. No windows instale o docker desktop
 
 * Pre-requisitos
 
 - Docker instalado e em execucao na sua maquina.
-- Nenhuma instalacao local de LaTeX ou Pandoc e necessaria.
 
 Para conferir se o Docker esta rodando:
+
 #+begin_src bash
 docker info
 #+end_src
@@ -21,10 +28,12 @@ docker info
 .
 ├── containers/
 │   └── Dockerfile                 # Imagem LaTeX usada para compilar os livros
+├── latex-shared/
+│   └── cls/
+│       └── livro.cls              # Classe LaTeX compartilhada por todos os livros
 ├── livros/
-│   └── <nome-do-livro>/           # Um livro completo e autocontido
-│       ├── main.tex               # Documento principal
-│       ├── setup.tex              # Pacotes e configuracoes do LaTeX
+│   └── <nome-do-livro>/           # Texto, figuras e bibliografia de um livro
+│       ├── main.tex               # Documento principal (usa a classe "livro")
 │       ├── references.bib         # Bibliografia
 │       ├── chapters/              # Um arquivo .tex por capitulo
 │       ├── figures/               # Imagens usadas no livro
@@ -33,10 +42,14 @@ docker info
 │       └── main.odt               # Gerado por `make odt`
 ├── documentacao/
 │   └── index.org                  # Este guia
+├── mk/
+│   └── livro.mk                   # Logica compartilhada dos comandos "de dentro do livro"
 └── Makefile                       # Todos os comandos de build
 #+end_example
 
-Cada livro e independente: tudo que ele precisa para compilar (texto, bibliografia, figuras) fica dentro da propria pasta em =livros/<nome-do-livro>/=, e todo artefato gerado (PDF, DOCX, ODT, e os arquivos intermediarios do LaTeX) tambem e escrito ali dentro -- nada e criado na raiz do projeto.
+Repare que cada pasta em =livros/<nome-do-livro>/= tambem tem seu proprio =Makefile= de uma linha (`include ../../mk/livro.mk`). E ele que permite rodar `make pdf`, `make docx`, `make odt` e `make clean` de dentro da pasta do livro, como mostrado na proxima secao.
+
+Cada livro guarda seu proprio texto, bibliografia e figuras em =livros/<nome-do-livro>/=, e todo artefato gerado (PDF, DOCX, ODT, e os arquivos intermediarios do LaTeX) tambem e escrito ali dentro -- nada e criado na raiz do projeto. A unica coisa que os livros compartilham entre si e a classe LaTeX em =latex-shared/cls/livro.cls= (veja a proxima secao).
 
 * Primeiro Uso: Construir a Imagem Docker
 
@@ -100,14 +113,63 @@ Remove os arquivos intermediarios do LaTeX, alem de PDF/DOCX/ODT, de todos os li
 make clean
 #+end_src
 
+* Rodando os Comandos de Dentro da Pasta do Livro
+
+Para simplificar o dia a dia, voce nao precisa ficar na raiz do projeto nem digitar =LIVRO=<nome>= toda vez. Entre na pasta do livro e use os comandos curtos:
+
+#+begin_src bash
+cd livros/ruas-do-ipiranga-e-historia-do-brasil
+make pdf      # gera main.pdf
+make docx     # gera main.docx
+make odt      # gera main.odt
+make clean    # remove os artefatos gerados so deste livro
+make help     # lista os comandos disponiveis
+#+end_src
+
+Isso funciona porque cada pasta de livro tem um =Makefile= de uma linha que descobre o nome do livro pelo nome da propria pasta e delega o trabalho para o =Makefile= da raiz -- o resultado e identico ao de rodar `make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil` na raiz.
+
+Para usar um titulo/autor diferente do padrao ao gerar DOCX/ODT de dentro da pasta do livro:
+#+begin_src bash
+make docx TITLE="Outro Titulo" AUTHOR="Outro Autor"
+#+end_src
+
+* Classe LaTeX Compartilhada (latex-shared/cls/livro.cls)
+
+Todos os livros usam a mesma classe LaTeX, definida em =latex-shared/cls/livro.cls=. E ela quem centraliza o que e comum a qualquer livro deste projeto: a classe base (`book`, 12pt, A4), margens, pacotes basicos (`inputenc`, `fontenc`, `babel` em portugues, `graphicx`, `geometry`, `cite`, `hyperref`) e a configuracao padrao de links do PDF (`hyperref`).
+
+No =main.tex= de um livro, isso aparece assim:
+
+#+begin_src latex
+\documentclass{../../latex-shared/cls/livro}
+
+% Metadados especificos deste livro
+\hypersetup{pdftitle={Titulo do Livro}}
+
+\title{Titulo do Livro}
+\author{Nome do Autor}
+\date{\today}
+
+\begin{document}
+...
+#+end_src
+
+O caminho =../../latex-shared/cls/livro= e relativo: a partir de =livros/<nome-do-livro>/main.tex=, sobe dois niveis ate a raiz do projeto e desce ate a classe. Se um livro precisar de um pacote LaTeX extra que os outros nao usam, basta adicionar `\usepackage{...}` no proprio =main.tex=, logo apos o `\documentclass` -- nao e preciso mexer em =livro.cls= para isso.
+
+Se, no futuro, algum ajuste valer para todos os livros (ex: trocar uma cor de link, adicionar um pacote que todo livro vai usar), o lugar certo para mudar e =latex-shared/cls/livro.cls=.
+
+** Atencao ao compartilhar para o Overleaf
+
+Como o =main.tex= de cada livro depende de =latex-shared/cls/livro.cls= por um caminho relativo, um =.zip= para o Overleaf precisa incluir as duas pastas -- =livros/<nome-do-livro>/= *e* =latex-shared/= --, preservando a mesma estrutura relativa entre elas. Zipar so a pasta do livro nao é mais suficiente.
+
 * Adicionando um Novo Livro
 
 1. Crie uma nova pasta em =livros/<nome-do-novo-livro>/=.
-2. Copie a estrutura de =livros/ruas-do-ipiranga-e-historia-do-brasil/= como ponto de partida (=main.tex=, =setup.tex=, =references.bib=, =chapters/=, =figures/=).
-3. Rode `make help` para confirmar que o novo livro foi encontrado automaticamente.
-4. Compile com `make build LIVRO=<nome-do-novo-livro>`.
+2. Copie a estrutura de =livros/ruas-do-ipiranga-e-historia-do-brasil/= como ponto de partida (=main.tex=, =references.bib=, =chapters/=, =figures/= e o =Makefile= de uma linha com `include ../../mk/livro.mk`).
+3. No novo =main.tex=, mantenha `\documentclass{../../latex-shared/cls/livro}` e ajuste `\hypersetup{pdftitle=...}`, `\title{...}` e `\author{...}` para o novo livro.
+4. Rode `make help` na raiz para confirmar que o novo livro foi encontrado automaticamente.
+5. Compile com `make build LIVRO=<nome-do-novo-livro>` (na raiz) ou `make pdf` (de dentro da pasta do novo livro).
 
-Nao e preciso alterar o =Makefile= nem o =Dockerfile= para adicionar um novo livro -- a lista de livros e descoberta automaticamente a partir das pastas dentro de =livros/=.
+Nao e preciso alterar o =Makefile= raiz nem o =Dockerfile= para adicionar um novo livro -- a lista de livros e descoberta automaticamente a partir das pastas dentro de =livros/=.
 
 * Solucao de Problemas
 

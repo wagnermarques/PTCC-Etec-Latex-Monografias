@@ -7,7 +7,8 @@ Este projeto e uma estrutura modular em LaTeX para a escrita de livros, utilizan
 ** Estrutura do Projeto
 
 - =containers/= -- Definicoes Docker (Dockerfile) usadas para compilar qualquer livro.
-- =livros/<nome-do-livro>/= -- Cada livro vive em sua propria pasta, com seu proprio `main.tex`, `setup.tex`, `references.bib`, `chapters/` e `figures/`.
+- =latex-shared/cls/livro.cls= -- Classe LaTeX compartilhada por todos os livros (margens, pacotes basicos, etc.).
+- =livros/<nome-do-livro>/= -- Cada livro vive em sua propria pasta, com seu proprio `main.tex`, `references.bib`, `chapters/` e `figures/`.
 
 ** Fluxo de Desenvolvimento
 
@@ -23,9 +24,9 @@ O fluxo de trabalho foi desenhado para ser simples e eficiente, utilizando ferra
   1. Crie um novo arquivo em `livros/<nome-do-livro>/chapters/` (ex: `02-historia.tex`).
   2. Adicione `\input{chapters/02-historia.tex}` no arquivo `main.tex` do livro, dentro do bloco de capitulos.
 
-- Configuracoes de pacotes e estilos devem ser feitas no arquivo `setup.tex` do livro.
+- Configuracoes de pacotes e estilos comuns a todos os livros ficam em `latex-shared/cls/livro.cls`. Um pacote extra usado por um unico livro pode ser adicionado direto no `main.tex` dele, logo apos o `\documentclass`.
 
-- Para iniciar um novo livro, crie uma pasta em `livros/<nome-do-livro>/` seguindo a mesma estrutura de `livros/ruas-do-ipiranga-e-historia-do-brasil/`.
+- Para iniciar um novo livro, crie uma pasta em `livros/<nome-do-livro>/` seguindo a mesma estrutura de `livros/ruas-do-ipiranga-e-historia-do-brasil/`. Detalhes em [[file:documentacao/index.org][documentacao/index.org]].
 
 *** 2. Gerando o PDF e Outros Formatos (Build)
 Utilizamos Docker para evitar a necessidade de instalar ferramentas localmente. O guia completo, com todos os comandos e solucao de problemas, esta em [[file:documentacao/index.org][documentacao/index.org]].
@@ -41,11 +42,11 @@ Resumo rapido:
 
 
 *** 3. Compartilhando com o Overleaf
-Cada pasta em `livros/<nome-do-livro>/` e totalmente compativel com o Overleaf. Para levar um livro para la:
-1. Compacte os arquivos da pasta do livro em um arquivo `.zip` (ignore o `.pdf`).
+Os livros usam a classe compartilhada `latex-shared/cls/livro.cls`, entao o `.zip` para o Overleaf precisa incluir tanto a pasta do livro quanto `latex-shared/`, mantendo a mesma estrutura relativa entre elas:
+1. Compacte `livros/<nome-do-livro>/` e `latex-shared/` juntos em um arquivo `.zip` (ignore o `.pdf`), preservando as pastas.
 2. No Overleaf, escolha "New Project" > "Upload Project".
 3. Envie o arquivo `.zip`.
-4. O Overleaf reconhecera o `main.tex` automaticamente e permitira a escrita colaborativa na nuvem.
+4. Ajuste o "Main document" do projeto Overleaf para `livros/<nome-do-livro>/main.tex`, se necessario.
 
 
 *** 4. Controle de Versao (Git)

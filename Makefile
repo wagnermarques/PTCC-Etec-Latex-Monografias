@@ -1,4 +1,4 @@
-.PHONY: build docx odt clean all help docker-build
+.PHONY: build pdf docx odt clean clean-one all help docker-build
 
 # Docker images
 DOCKER_IMAGE_LATEX  = ruasdoipiranga-latex:latest
@@ -25,12 +25,15 @@ help:
 	@echo "Available books:"
 	@for l in $(LIVROS); do echo "  - $$l"; done
 	@echo ""
-	@echo "Commands:"
-	@echo "  make build LIVRO=<folder>       Build a book's PDF"
+	@echo "Commands (from the project root):"
+	@echo "  make build LIVRO=<folder>       Build a book's PDF (alias: make pdf)"
 	@echo "  make docx  LIVRO=<folder>       Export a book to DOCX"
 	@echo "  make odt   LIVRO=<folder>       Export a book to ODT"
 	@echo "  make all                        Build PDFs for every book"
 	@echo "  make clean                      Remove build artifacts for every book"
+	@echo ""
+	@echo "Or, from inside livros/<folder>/ itself:"
+	@echo "  make pdf | make docx | make odt | make clean"
 
 # Build the LaTeX image used to compile every book
 docker-build:
@@ -48,8 +51,11 @@ build:
 		echo ">> First-time setup: run 'make docker-build' before building."; \
 		exit 1; \
 	fi
-	$(DOCKER_RUN) -v "$(shell pwd)/livros/$(LIVRO):/workdir" -w /workdir $(DOCKER_IMAGE_LATEX) latexmk -pdf -interaction=nonstopmode main.tex
+	$(DOCKER_RUN) -v "$(shell pwd):/workdir" -w /workdir/livros/$(LIVRO) $(DOCKER_IMAGE_LATEX) latexmk -pdf -interaction=nonstopmode main.tex
 	@echo ">> Generated: livros/$(LIVRO)/main.pdf"
+
+# Alias so `make pdf LIVRO=...` reads the same as the per-book `make pdf`
+pdf: build
 
 # Convert a book's LaTeX to DOCX (MS Word)
 docx:
@@ -58,6 +64,7 @@ docx:
 		exit 1; \
 	fi
 	$(DOCKER_RUN) -v "$(shell pwd)/livros/$(LIVRO):/data" $(DOCKER_IMAGE_PANDOC) -s main.tex -o main.docx --citeproc --bibliography=references.bib --toc -M title="$(TITLE)" -M author="$(AUTHOR)"
+	@echo ">> Generated: livros/$(LIVRO)/main.docx"
 
 # Convert a book's LaTeX to ODT (LibreOffice)
 odt:
@@ -66,6 +73,7 @@ odt:
 		exit 1; \
 	fi
 	$(DOCKER_RUN) -v "$(shell pwd)/livros/$(LIVRO):/data" $(DOCKER_IMAGE_PANDOC) -s main.tex -o main.odt --citeproc --bibliography=references.bib --toc -M title="$(TITLE)" -M author="$(AUTHOR)"
+	@echo ">> Generated: livros/$(LIVRO)/main.odt"
 
 # Build every book's PDF
 all:
@@ -74,11 +82,20 @@ all:
 		$(MAKE) build LIVRO=$$l; \
 	done
 
+# Remove build artifacts for a single book
+# Usage: make clean-one LIVRO=ruas-do-ipiranga-e-historia-do-brasil
+clean-one:
+	@if [ -z "$(LIVRO)" ]; then \
+		echo "Error: Please specify the book folder using LIVRO=<folder_name>"; \
+		exit 1; \
+	fi
+	rm -rf livros/$(LIVRO)/*.aux livros/$(LIVRO)/*.log livros/$(LIVRO)/*.out livros/$(LIVRO)/*.toc livros/$(LIVRO)/*.lof livros/$(LIVRO)/*.lot \
+		livros/$(LIVRO)/*.bbl livros/$(LIVRO)/*.blg livros/$(LIVRO)/*.fls livros/$(LIVRO)/*.fdb_latexmk livros/$(LIVRO)/*.synctex.gz \
+		livros/$(LIVRO)/*.docx livros/$(LIVRO)/*.odt livros/$(LIVRO)/main.pdf
+
 # Remove build artifacts for every book
 clean:
 	@for l in $(LIVROS); do \
 		echo "Cleaning $$l..."; \
-		rm -rf livros/$$l/*.aux livros/$$l/*.log livros/$$l/*.out livros/$$l/*.toc livros/$$l/*.lof livros/$$l/*.lot \
-			livros/$$l/*.bbl livros/$$l/*.blg livros/$$l/*.fls livros/$$l/*.fdb_latexmk livros/$$l/*.synctex.gz \
-			livros/$$l/*.docx livros/$$l/*.odt livros/$$l/main.pdf; \
+		$(MAKE) clean-one LIVRO=$$l; \
 	done
