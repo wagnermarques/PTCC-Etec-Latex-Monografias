@@ -1,0 +1,138 @@
+#+TITLE: Guia de Build - Como Gerar os PDFs dos Livros
+#+LANGUAGE: pt-BR
+
+* Visao Geral
+
+Este projeto guarda um ou mais livros escritos em LaTeX, cada um em sua propria pasta dentro de =livros/=. Todo o processo de compilacao roda dentro de containers Docker, entao voce nao precisa instalar TeX Live, Pandoc ou qualquer dependencia LaTeX na sua maquina -- so precisa do Docker.
+
+* Pre-requisitos
+
+- Docker instalado e em execucao na sua maquina.
+- Nenhuma instalacao local de LaTeX ou Pandoc e necessaria.
+
+Para conferir se o Docker esta rodando:
+#+begin_src bash
+docker info
+#+end_src
+
+* Estrutura de Pastas
+
+#+begin_example
+.
+├── containers/
+│   └── Dockerfile                 # Imagem LaTeX usada para compilar os livros
+├── livros/
+│   └── <nome-do-livro>/           # Um livro completo e autocontido
+│       ├── main.tex               # Documento principal
+│       ├── setup.tex              # Pacotes e configuracoes do LaTeX
+│       ├── references.bib         # Bibliografia
+│       ├── chapters/              # Um arquivo .tex por capitulo
+│       ├── figures/               # Imagens usadas no livro
+│       ├── main.pdf               # Gerado por `make build` (nao versionado)
+│       ├── main.docx              # Gerado por `make docx`
+│       └── main.odt               # Gerado por `make odt`
+├── documentacao/
+│   └── index.org                  # Este guia
+└── Makefile                       # Todos os comandos de build
+#+end_example
+
+Cada livro e independente: tudo que ele precisa para compilar (texto, bibliografia, figuras) fica dentro da propria pasta em =livros/<nome-do-livro>/=, e todo artefato gerado (PDF, DOCX, ODT, e os arquivos intermediarios do LaTeX) tambem e escrito ali dentro -- nada e criado na raiz do projeto.
+
+* Primeiro Uso: Construir a Imagem Docker
+
+Antes do primeiro build, construa a imagem Docker usada para compilar os livros (isso so precisa ser feito de novo se o arquivo =containers/Dockerfile= mudar):
+
+#+begin_src bash
+make docker-build
+#+end_src
+
+* Comandos Disponiveis
+
+Todos os comandos abaixo devem ser executados na raiz do projeto. Use =LIVRO=<nome-da-pasta>= para indicar qual livro voce quer processar (o nome e o da pasta dentro de =livros/=).
+
+** Listar os livros disponiveis
+
+#+begin_src bash
+make help
+#+end_src
+
+** Gerar o PDF de um livro
+
+#+begin_src bash
+make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil
+#+end_src
+
+O arquivo gerado fica em =livros/ruas-do-ipiranga-e-historia-do-brasil/main.pdf=.
+
+** Gerar o DOCX (Microsoft Word) de um livro
+
+#+begin_src bash
+make docx LIVRO=ruas-do-ipiranga-e-historia-do-brasil
+#+end_src
+
+Gera =livros/ruas-do-ipiranga-e-historia-do-brasil/main.docx= usando Pandoc.
+
+Por padrao o titulo e o autor usados no DOCX/ODT sao os do livro "Ruas do Ipiranga e Historia do Brasil". Para outro livro, informe titulo e autor:
+
+#+begin_src bash
+make docx LIVRO=<nome-do-livro> TITLE="Outro Titulo" AUTHOR="Outro Autor"
+#+end_src
+
+** Gerar o ODT (LibreOffice) de um livro
+
+#+begin_src bash
+make odt LIVRO=ruas-do-ipiranga-e-historia-do-brasil
+#+end_src
+
+Gera =livros/ruas-do-ipiranga-e-historia-do-brasil/main.odt= usando Pandoc.
+
+** Gerar o PDF de todos os livros de uma vez
+
+#+begin_src bash
+make all
+#+end_src
+
+** Limpar os artefatos gerados
+
+Remove os arquivos intermediarios do LaTeX, alem de PDF/DOCX/ODT, de todos os livros:
+
+#+begin_src bash
+make clean
+#+end_src
+
+* Adicionando um Novo Livro
+
+1. Crie uma nova pasta em =livros/<nome-do-novo-livro>/=.
+2. Copie a estrutura de =livros/ruas-do-ipiranga-e-historia-do-brasil/= como ponto de partida (=main.tex=, =setup.tex=, =references.bib=, =chapters/=, =figures/=).
+3. Rode `make help` para confirmar que o novo livro foi encontrado automaticamente.
+4. Compile com `make build LIVRO=<nome-do-novo-livro>`.
+
+Nao e preciso alterar o =Makefile= nem o =Dockerfile= para adicionar um novo livro -- a lista de livros e descoberta automaticamente a partir das pastas dentro de =livros/=.
+
+* Solucao de Problemas
+
+** "Citation ... undefined" ou erro do bibtex na primeira compilacao
+
+O LaTeX com bibliografia (bibtex) as vezes precisa de mais de uma passada para resolver todas as citacoes -- isso e normal na primeira compilacao de um livro novo ou apos um `make clean`. Se aparecer um erro de citacao ou de bibtex na primeira tentativa, rode `make build LIVRO=<nome-do-livro>` novamente.
+
+** Arquivos gerados como do usuario "root"
+
+Os comandos do Makefile ja rodam o container Docker com o mesmo usuario do seu sistema (via =--user=), entao os arquivos gerados (PDF, DOCX, ODT, etc.) devem pertencer ao seu usuario, nao ao root. Se isso nao acontecer, verifique se voce esta usando a versao mais recente do =Makefile=.
+
+** Imagem Docker nao encontrada
+
+Se aparecer a mensagem "LaTeX image ... not found locally", rode primeiro:
+#+begin_src bash
+make docker-build
+#+end_src
+
+* Controle de Versao (Git)
+
+- Os artefatos intermediarios do LaTeX (=.aux=, =.log=, =.bbl=, =.pdf=, etc.) sao ignorados pelo Git -- veja o =.gitignore= na raiz do projeto.
+- Os arquivos =main.docx= e =main.odt= de cada livro sao versionados normalmente, pois servem como entrega para quem nao usa LaTeX.
+- Depois de gerar ou atualizar os PDFs/DOCX/ODT, confira o que sera commitado:
+  #+begin_src bash
+  git status
+  git add .
+  git commit -m "Descricao da alteracao"
+  #+end_src

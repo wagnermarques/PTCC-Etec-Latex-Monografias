@@ -1,20 +1,105 @@
-# LaTeX intermediate files
+# ==========================================================================
+# Artefatos intermediarios de build LaTeX (gerados por pdflatex/xelatex/
+# lualatex, latexmk, bibtex/biblatex/biber e pacotes comuns)
+# ==========================================================================
+
+# Arquivos core do LaTeX
 *.aux
+*.lof
 *.log
+*.lot
+*.fls
 *.out
 *.toc
-*.lof
-*.lot
-*.bbl
-*.blg
-*.fls
+*.fmt
+*.fot
+*.cb
+*.cb2
+.*.lb
+
+# latexmk
 *.fdb_latexmk
-*.pdfsync
+*.synctex
+*.synctex(busy)
 *.synctex.gz
-*.alg
-*.acr
-*.acn
+*.synctex.gz(busy)
+*.pdfsync
+latex.out/
+
+# Bibliografia: bibtex / biblatex / biber
+*.bbl
+*.bcf
+*.blg
+*-blx.aux
+*-blx.bib
+*.run.xml
+*.brf
+
+# Indice / glossario / nomenclatura
+*.idx
+*.ilg
+*.ind
+*.nlo
+*.nls
 *.glg
 *.glo
+*.gls
+*.glsdefs
 *.ist
+*.acn
+*.acr
+*.alg
+
+# xelatex / dvi
+*.xdv
+*.xdy
+*.pdfxref
+
+# Beamer
+*.nav
+*.pre
+*.snm
+*.vrb
+
+# TikZ & PGF
+*.dpth
+*.md5
+*.auxlock
+
+# hyperref (pdfcomment)
+*.upa
+*.upb
+
+# minted / pythontex
+_minted*/
+pythontex-files-*/
+*.pyg
+*.pytxcode
+
+# Diversos pacotes comuns
+*.loa
+*.thm
+*.lox
+*.lol
+*.mw
+*.pax
+*.soc
+*.cut
+*.cpt
+*.spl
+*.ent
+*.hst
+*.ver
+*.tdo
+*.xcp
+*.xmpi
+*.sout
+*.sympy
+sympy-plots-for-*.tex/
+texput.log
+*.listing
+
+# ==========================================================================
+# Saidas do build (regeneradas via `make build`/`make docx`/`make odt`)
+# ==========================================================================
 *.pdf

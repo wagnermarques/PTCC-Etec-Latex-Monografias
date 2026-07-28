@@ -2,7 +2,12 @@
 
 (Elaborado pelo Gemini)
 
-Este projeto e uma estrutura modular em LaTeX para a escrita de um livro, utilizando Docker para garantir um ambiente de compilacao consistente e portatil.
+Este projeto e uma estrutura modular em LaTeX para a escrita de livros, utilizando Docker para garantir um ambiente de compilacao consistente e portatil.
+
+** Estrutura do Projeto
+
+- =containers/= -- Definicoes Docker (Dockerfile) usadas para compilar qualquer livro.
+- =livros/<nome-do-livro>/= -- Cada livro vive em sua propria pasta, com seu proprio `main.tex`, `setup.tex`, `references.bib`, `chapters/` e `figures/`.
 
 ** Fluxo de Desenvolvimento
 
@@ -10,49 +15,34 @@ O fluxo de trabalho foi desenhado para ser simples e eficiente, utilizando ferra
 
 *** 1. Escrevendo o Conteudo
 
-- Os capitulos estao localizados na pasta `chapters/`.
+- Os capitulos de cada livro estao localizados em `livros/<nome-do-livro>/chapters/`.
 
 - Cada arquivo `.tex` representa um capitulo ou secao.
 
 - Para adicionar um novo capitulo:
-  1. Crie um novo arquivo em `chapters/` (ex: `02-historia.tex`).
-  2. Adicione `\input{chapters/02-historia.tex}` no arquivo `main.tex` dentro do bloco de capitulos.
+  1. Crie um novo arquivo em `livros/<nome-do-livro>/chapters/` (ex: `02-historia.tex`).
+  2. Adicione `\input{chapters/02-historia.tex}` no arquivo `main.tex` do livro, dentro do bloco de capitulos.
 
-- Configuracoes de pacotes e estilos devem ser feitas no arquivo `setup.tex`.
+- Configuracoes de pacotes e estilos devem ser feitas no arquivo `setup.tex` do livro.
+
+- Para iniciar um novo livro, crie uma pasta em `livros/<nome-do-livro>/` seguindo a mesma estrutura de `livros/ruas-do-ipiranga-e-historia-do-brasil/`.
 
 *** 2. Gerando o PDF e Outros Formatos (Build)
-Utilizamos Docker para evitar a necessidade de instalar ferramentas localmente.
-- Certifique-se de que o Docker esta rodando em sua maquina.
-- No terminal, na raiz do projeto, execute:
+Utilizamos Docker para evitar a necessidade de instalar ferramentas localmente. O guia completo, com todos os comandos e solucao de problemas, esta em [[file:documentacao/index.org][documentacao/index.org]].
 
-**** Gerar PDF (Padrao)
+Resumo rapido:
   #+begin_src bash
-  make build
-  #+end_src
-- O comando gera o arquivo `main.pdf`.
-
-**** Gerar Microsoft Word (DOCX)
-  #+begin_src bash
-  make docx
-  #+end_src
-- O comando utiliza o Pandoc via Docker para gerar `main.docx`.
-
-**** Gerar LibreOffice (ODT)
-  #+begin_src bash
-  make odt
-  #+end_src
-- O comando utiliza o Pandoc via Docker para gerar `main.odt`.
-
-**** Limpeza
-- Para limpar os arquivos temporarios e os arquivos gerados, execute:
-  #+begin_src bash
-  make clean
+  make docker-build                                          # so na primeira vez
+  make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o PDF
+  make docx  LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o DOCX
+  make odt   LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o ODT
+  make clean                                                  # limpa os artefatos gerados
   #+end_src
 
 
 *** 3. Compartilhando com o Overleaf
-O projeto e totalmente compativel com o Overleaf. Para levar seu trabalho para la:
-1. Compacte os arquivos do projeto em um arquivo `.zip` (ignore a pasta `.git`, o `Makefile` e o `.pdf`).
+Cada pasta em `livros/<nome-do-livro>/` e totalmente compativel com o Overleaf. Para levar um livro para la:
+1. Compacte os arquivos da pasta do livro em um arquivo `.zip` (ignore o `.pdf`).
 2. No Overleaf, escolha "New Project" > "Upload Project".
 3. Envie o arquivo `.zip`.
 4. O Overleaf reconhecera o `main.tex` automaticamente e permitira a escrita colaborativa na nuvem.
