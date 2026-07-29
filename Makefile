@@ -3,7 +3,11 @@
 # Docker images
 DOCKER_IMAGE_LATEX  = ruasdoipiranga-latex:latest
 DOCKERFILE          = containers/Dockerfile
-DOCKER_IMAGE_PANDOC = pandoc/core:latest
+# Pinned by digest (was pandoc/core:latest as of 2026-06-13) for reproducible
+# builds over time. To update deliberately: `docker pull pandoc/core:latest`,
+# then replace the digest with the new `docker image inspect ... --format
+# '{{.RepoDigests}}'` value.
+DOCKER_IMAGE_PANDOC = pandoc/core@sha256:8d7467e8ee40b0365a344c3d41067d6d2349da52e9961e4229f331094806fb14
 
 # Default metadata for docx/odt exports; override per book if needed, e.g.
 #   make docx LIVRO=<folder> TITLE="Outro Titulo" AUTHOR="Outro Autor"
@@ -84,6 +88,11 @@ all:
 
 # Remove build artifacts for a single book
 # Usage: make clean-one LIVRO=ruas-do-ipiranga-e-historia-do-brasil
+#
+# Note: main.docx/main.odt are NOT removed here -- they're versioned
+# deliverables for readers who don't use LaTeX (see documentacao/index.org),
+# not throwaway build artifacts like the PDF. Regenerate them with
+# `make docx`/`make odt`, which overwrite in place.
 clean-one:
 	@if [ -z "$(LIVRO)" ]; then \
 		echo "Error: Please specify the book folder using LIVRO=<folder_name>"; \
@@ -91,7 +100,7 @@ clean-one:
 	fi
 	rm -rf livros/$(LIVRO)/*.aux livros/$(LIVRO)/*.log livros/$(LIVRO)/*.out livros/$(LIVRO)/*.toc livros/$(LIVRO)/*.lof livros/$(LIVRO)/*.lot \
 		livros/$(LIVRO)/*.bbl livros/$(LIVRO)/*.blg livros/$(LIVRO)/*.fls livros/$(LIVRO)/*.fdb_latexmk livros/$(LIVRO)/*.synctex.gz \
-		livros/$(LIVRO)/*.docx livros/$(LIVRO)/*.odt livros/$(LIVRO)/main.pdf
+		livros/$(LIVRO)/main.pdf
 
 # Remove build artifacts for every book
 clean:

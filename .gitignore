@@ -103,3 +103,8 @@ texput.log
 # Saidas do build (regeneradas via `make build`/`make docx`/`make odt`)
 # ==========================================================================
 *.pdf
+
+# ==========================================================================
+# Pasta de rascunho/material de referencia, nao faz parte do build
+# ==========================================================================
+temp/

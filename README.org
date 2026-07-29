@@ -57,3 +57,175 @@ Os livros usam a classe compartilhada `latex-shared/cls/livro.cls`, entao o `.zi
   git push origin main
   #+end_src
 - O arquivo `.gitignore` ja esta configurado para nao incluir arquivos temporarios e o PDF no repositorio.
+
+* Analise do Projeto
+
+Analise feita em 2026-07-29, sobre o commit =9e53834= ("organizacao do projeto").
+
+** Resumo Executivo
+
+Este e um *projeto de infraestrutura de publicacao*, nao um projeto de software.
+O produto final e um livro; o codigo existe apenas para transformar fontes LaTeX
+em PDF, DOCX e ODT de forma reproduzivel.
+
+O estado atual e melhor descrito como: *andaime pronto, conteudo ainda nao escrito*.
+
+| Dimensao                    | Estado    | Comentario                                              |
+|-----------------------------+-----------+---------------------------------------------------------|
+| Arquitetura do build        | Maduro    | Multi-livro, sem duplicacao, extensivel sem editar nada  |
+| Documentacao                | Maduro    | =documentacao/index.org= e completo e didatico           |
+| Reprodutibilidade           | Parcial   | Docker sim, mas imagens em =:latest= (nao pinadas)       |
+| Conteudo do livro           | Embrionario | 11 linhas, com =\lipsum= e bibliografia de exemplo     |
+| Higiene do repositorio      | A revisar | =temp/=, =check.txt= e artefatos versionados soltos      |
+| Automacao (CI/testes)       | Ausente   | Nenhum pipeline; build so roda na maquina do autor       |
+
+** Arquitetura
+
+O ponto forte do projeto. A separacao de responsabilidades e limpa e cada peca
+tem um unico motivo para mudar:
+
+#+begin_example
+containers/Dockerfile          -> COMO compilar (ambiente)
+latex-shared/cls/livro.cls     -> COMO o livro se parece (estilo)
+Makefile                       -> QUAIS comandos existem (orquestracao)
+mk/livro.mk                    -> ONDE os comandos podem ser rodados (ergonomia)
+livros/<nome>/                 -> O QUE esta escrito (conteudo)
+#+end_example
+
+Tres decisoes de design merecem destaque:
+
+1. *Descoberta automatica de livros.* O =Makefile= monta a lista com
+   `find livros -mindepth 1 -maxdepth 1 -type d`. Adicionar um livro novo nao
+   exige tocar em nenhum arquivo de build -- basta criar a pasta.
+
+2. *Delegacao em vez de duplicacao.* O =Makefile= de cada livro tem uma unica
+   linha (`include ../../mk/livro.mk`), e o =mk/livro.mk= deduz o nome do livro
+   a partir do diretorio (`$(notdir $(CURDIR))`) e repassa para a raiz. Existe
+   apenas *uma* implementacao real de cada comando.
+
+3. *Containers rodando como o usuario do host* (`--user $(id -u):$(id -g)`).
+   Detalhe pequeno que evita a classica dor de arquivos gerados como =root=.
+
+O resultado e que o custo marginal do segundo livro e praticamente zero -- que
+era, aparentemente, o objetivo da refatoracao dos ultimos commits.
+
+** Pontos de Atencao
+
+*** 1. =make clean= apaga arquivos versionados
+
+Os alvos =clean-one= / =clean= removem =*.docx= e =*.odt=:
+
+#+begin_src makefile
+rm -rf ... livros/$(LIVRO)/*.docx livros/$(LIVRO)/*.odt livros/$(LIVRO)/main.pdf
+#+end_src
+
+Mas =main.docx= e =main.odt= *estao versionados no Git* (e o
+=documentacao/index.org= diz explicitamente que devem estar, por serem a
+entrega para quem nao usa LaTeX). Ou seja: rodar =make clean= suja o
+=git status= com delecoes de arquivos rastreados.
+
+Ha duas saidas coerentes -- escolher uma:
+- tratar DOCX/ODT como artefatos (adiciona-los ao =.gitignore=); ou
+- tratar DOCX/ODT como entregas (remove-los do alvo =clean=).
+
+*** 2. As citacoes nao sobrevivem a conversao para DOCX/ODT
+
+O arquivo =check.txt= na raiz e a prova disso. Ele guarda a saida do Pandoc, e
+nela a citacao aparece crua:
+
+#+begin_example
+Como mencionado em [@sample], a historia e fundamental.
+#+end_example
+
+Isto e, o =--citeproc= nao resolveu a referencia. O livro usa =bibtex= no
+LaTeX (`\bibliographystyle{plain}` + `\bibliography{references}`), enquanto o
+Pandoc espera metadados no estilo `bibliography:`. Alem disso, o =\lipsum=
+simplesmente desaparece na conversao, porque o Pandoc nao carrega
+=latex-shared/cls/livro.cls= (a pasta nem sequer e montada no container do
+Pandoc -- so =livros/<nome>/= vai para =/data=).
+
+Consequencia pratica: *o PDF e a saida confiavel; DOCX/ODT sao aproximacoes.*
+Vale documentar isso, para nao virar surpresa na hora de entregar o texto.
+
+*** 3. Imagens Docker nao pinadas
+
+=texlive/texlive:latest= e =pandoc/core:latest= mudam sem aviso. Hoje o build
+e reproduzivel *no espaco* (qualquer maquina), mas nao *no tempo* (daqui a um
+ano, a mesma fonte pode compilar diferente ou quebrar). Para um livro, cujo
+ciclo de vida e longo e a diagramacao importa, pinar as tags (ex:
+=texlive/texlive:TL2026-...=) e barato e evita retrabalho.
+
+O proprio =Dockerfile= ja demonstra consciencia do problema -- o comentario
+sugere usar tags =-historic= se faltar algum pacote --, so nao chegou a
+aplicar a ideia ao caso geral.
+
+*** 4. Higiene do repositorio
+
+- =temp/= (11 MB) nao esta no =.gitignore=. Os PDFs de dentro escapam por causa
+  da regra `*.pdf`, mas =temp/MODELO-LIVRO-PREPARADO.docx= *nao esta ignorado*
+  -- um `git add .` distraido o comita.
+- =check.txt= e um arquivo de depuracao versionado na raiz.
+- =VS_CODE_TUTORIAL.html= e o HTML exportado do =.org= ao lado dele; e conteudo
+  gerado, versionado a mao.
+- Existe alguma sobreposicao entre o =README.org= e o =documentacao/index.org=
+  (ambos explicam build, Overleaf e Git), com risco de divergirem com o tempo.
+
+*** 5. Detalhes menores do LaTeX
+
+- =main.tex= chama `\mainmatter` sem `\frontmatter`, entao capa e sumario ficam
+  na mesma numeracao do corpo do texto.
+- =lipsum= esta declarado na classe compartilhada; e util no rascunho, mas
+  convem remove-lo antes da versao final para nao mascarar texto faltante.
+- =figures/= esta vazio -- nenhum recurso visual foi incorporado ainda.
+
+** Conteudo Editorial
+
+Este e o verdadeiro caminho critico do projeto, e o unico item que a
+infraestrutura nao resolve sozinha:
+
+- 1 capitulo (=01-introduction.tex=), 11 linhas, dos quais boa parte e
+  =\lipsum= de rascunho.
+- =references.bib= contem apenas a entrada de exemplo (=@article{sample}=).
+- Nao ha estrutura de capitulos planejada em arquivo algum.
+
+Os PDFs em =temp/= (=LIVRO24-EFD-...=, =livro24-impr-V03=) e o
+=MODELO-LIVRO-PREPARADO.docx= sugerem material de referencia ou de um livro
+anterior servindo de modelo -- mas nada disso esta ligado ao build atual.
+
+** Recomendacoes Priorizadas
+
+*** Curto prazo (baixo esforco, evita dor imediata)
+1. [X] Adicionar =temp/= ao =.gitignore=.
+2. [X] Resolver a contradicao do =make clean= com os DOCX/ODT versionados --
+   =main.docx=/=main.odt= foram removidos do alvo =clean-one= (continuam sendo
+   regenerados normalmente por =make docx=/=make odt=, que sobrescrevem no lugar).
+3. [X] Remover =check.txt= do versionamento (arquivo de depuracao apagado).
+4. [X] Pinar as imagens Docker por digest (=texlive/texlive= e =pandoc/core=),
+   com instrucoes de atualizacao deliberada nos comentarios do =Dockerfile= e
+   do =Makefile=.
+
+*** Medio prazo (protege o trabalho editorial)
+5. Definir o sumario do livro -- criar os arquivos vazios em =chapters/= com os
+   titulos previstos e ja referencia-los no =main.tex=. Isso transforma "escrever
+   um livro" em uma lista de tarefas visivel.
+6. Substituir o =@article{sample}= por bibliografia real assim que houver fontes.
+7. Documentar as limitacoes conhecidas da exportacao DOCX/ODT (citacoes,
+   comandos definidos na classe).
+
+*** Longo prazo (opcional, conforme o projeto crescer)
+8. CI (GitHub Actions) compilando o PDF a cada push, garantindo que =main= nunca
+   fique quebrado e publicando o PDF como artefato.
+9. Consolidar =README.org= (visao geral + indice) e =documentacao/index.org=
+   (guia detalhado), eliminando a duplicacao.
+10. Adicionar `\frontmatter` e revisar a estrutura editorial do =main.tex=.
+
+** Conclusao
+
+A engenharia esta a frente do conteudo -- o que e uma posicao confortavel.
+As bases estao bem construidas: um segundo livro pode nascer hoje sem alterar
+uma linha de build, e o ambiente conteinerizado remove a barreira de instalar
+LaTeX. Os problemas encontrados sao pontuais e de correcao barata, nenhum
+exigindo repensar a arquitetura.
+
+O maior risco do projeto nao e tecnico: e o livro continuar com 11 linhas
+enquanto o ferramental segue sendo polido.
