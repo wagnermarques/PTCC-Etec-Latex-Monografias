@@ -1,0 +1,26 @@
+# Overleaf-compatible LaTeX image
+# -----------------------------------------------------------------------------
+# WHY NOT THE LITERAL OVERLEAF IMAGE?
+# Overleaf's own compile images (quay.io/sharelatex/texlive-full) are NOT
+# publicly pullable -- they are gated behind Overleaf Server Pro. Verified:
+# `docker manifest inspect` returns "no such manifest" for their tags.
+#
+# So we use ghcr.io/ayaka-notes/texlive-full: a full TeX Live image built
+# specifically to MIRROR Overleaf's environment (Overleaf CE/Pro). It IS
+# publicly pullable (verified) and tagged by TeX Live year.
+#
+# >> CHOOSE THE RIGHT YEAR <<
+# Match the tag to your Overleaf project's TeX Live version
+# (Overleaf: Menu > Settings > Compiler > TeX Live version).
+# Tags checked on 2026-07-29: 2020.1 ... 2025.1 are "Final"; 2026.1 exists
+# but is "Beta" upstream, and Overleaf's own latest confirmed default is
+# still TeX Live 2025 (no Overleaf announcement yet for 2026). If your
+# project was created before a given year's rollout, Overleaf does NOT
+# auto-upgrade it -- always check the project's actual setting rather than
+# assuming "latest Final" is correct for it.
+# Reference: https://github.com/ayaka-notes/texlive-full
+#
+# Full TeX Live scheme, so abntex2, fontspec and babel-portuges are already
+# included (no tlmgr install). Public pull (no docker login), multi-arch
+# (amd64/arm64), large on first pull.
+FROM ghcr.io/ayaka-notes/texlive-full:2025.1
