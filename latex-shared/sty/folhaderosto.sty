@@ -1,0 +1,104 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{folhaderosto}[2026/07/31 Pagina 3 -- folha de rosto]
+
+% ---------------------------------------------------------------------------
+% PAGINA 3 -- FOLHA DE ROSTO
+%
+% Fundo branco com um emaranhado de ondas cinza-claro no terco superior,
+% titulo e subtitulo centralizados no meio da pagina e os logotipos da CDeP3 e
+% da Cultura Academica embaixo. Sem cabecalho e sem folio.
+%
+% As ondas sao uma aproximacao em TikZ da arte do original (feixe de curvas
+% finas em cinza bem claro); ajuste \folharosto@ondas para mexer nelas.
+%
+% Uso (no main.tex do livro):
+%   \usepackage{../../latex-shared/sty/folhaderosto}
+%   \rostotitulo{Escola de Formacao\\dos Docentes da Unesp}
+%   \rostosubtitulo{historia, identidade e praticas pedagogicas}
+%   \fazerfolhaderosto
+% ---------------------------------------------------------------------------
+
+\RequirePackage{tikz}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{setspace}
+\usetikzlibrary{calc}
+
+\providecommand{\headingfont}{\sffamily\bfseries}
+
+% --- Campos preenchidos pelo livro (aceitam \\) ----------------------------
+\def\rosto@titulo{}
+\def\rosto@subtitulo{}
+\newcommand{\rostotitulo}[1]{\def\rosto@titulo{#1}}
+\newcommand{\rostosubtitulo}[1]{\def\rosto@subtitulo{#1}}
+
+% Logotipo opcional: usa figures/<arquivo> se existir; senao, escreve o texto.
+\newcommand{\rosto@logo}[3]{%
+    \IfFileExists{figures/#1.pdf}{\includegraphics[height=#2]{figures/#1}}{%
+    \IfFileExists{figures/#1.png}{\includegraphics[height=#2]{figures/#1}}{%
+        \headingfont\footnotesize #3}}%
+}
+
+% --- Feixe de ondas cinza do terco superior --------------------------------
+% Cada volta do \foreach desenha uma curva ligeiramente deslocada; a
+% sobreposicao das linhas finas produz o efeito de "fita" do original.
+\newcommand{\folharosto@ondas}{%
+    \begin{scope}
+        \clip (current page.north west) rectangle ($(current page.north east)+(0,-95mm)$);
+        \foreach \i in {0,1,...,34}{%
+            \draw[black!16, line width=0.15pt]
+                ($(current page.north west)+(-10mm,{-30mm-\i*1.4mm})$)
+                .. controls ($(current page.north west)+(70mm,{-2mm-\i*2.0mm})$)
+                       and ($(current page.north west)+(140mm,{-75mm+\i*1.9mm})$)
+                .. ($(current page.north east)+(10mm,{-40mm-\i*0.9mm})$);
+            \draw[black!12, line width=0.15pt]
+                ($(current page.north west)+(-10mm,{-70mm+\i*1.2mm})$)
+                .. controls ($(current page.north west)+(60mm,{-80mm+\i*2.2mm})$)
+                       and ($(current page.north west)+(150mm,{-10mm-\i*1.7mm})$)
+                .. ($(current page.north east)+(10mm,{-60mm+\i*1.1mm})$);
+        }
+    \end{scope}
+}
+
+% ---------------------------------------------------------------------------
+% \fazerfolhaderosto -- desenha a pagina inteira
+% ---------------------------------------------------------------------------
+\newcommand{\fazerfolhaderosto}{%
+\clearpage
+\thispagestyle{empty}%
+% Entrelinha cerrada no titulo (a classe usa \setstretch{1.30} no miolo, o que
+% afastaria demais as linhas aqui).
+\setstretch{1.0}%
+\begin{tikzpicture}[remember picture, overlay]
+    \coordinate (base) at (current page.south west);
+
+    \folharosto@ondas
+
+    % --- Titulo e subtitulo, centralizados na altura media da pagina --------
+    % O subtitulo e ancorado ABAIXO do no do titulo (nao em uma coordenada
+    % fixa), entao ele acompanha titulos com mais ou menos linhas.
+    % A fonte vai na chave "font=" do no: em nos multilinha (align=center +
+    % \\) uma troca de fonte escrita no corpo do texto so valeria para a
+    % primeira linha.
+    \node[anchor=north, align=center, inner sep=0pt, name=rostotitulonode,
+          font=\headingfont\fontsize{21}{27}\selectfont]
+        at ($(base)+(105mm,140mm)$)
+        {\rosto@titulo};
+    \node[anchor=north, align=center, inner sep=0pt,
+          font=\headingfont\fontsize{13}{17}\selectfont]
+        at ($(rostotitulonode.south)+(0,-\rostoEspacoSubtituloValor)$)
+        {\rosto@subtitulo};
+
+    % --- Logotipos, lado a lado, no terco inferior --------------------------
+    \node[anchor=north east, inner sep=0pt] at ($(base)+(100mm,60mm)$)
+        {\rosto@logo{logo-cdep3}{14mm}{\parbox{45mm}{\centering CDeP3 -- Coordenadoria de Desenvolvimento Profissional e Praticas Pedagogicas da Unesp}}};
+    \node[anchor=north west, inner sep=0pt] at ($(base)+(115mm,60mm)$)
+        {\rosto@logo{logo-cultura-academica}{14mm}{\parbox{45mm}{\centering CULTURA ACADEMICA\\Editora}}};
+\end{tikzpicture}%
+\clearpage
+}
+
+% Folga entre a base do titulo e o subtitulo (na referencia o subtitulo fica
+% bem colado ao titulo). Ajuste com \rostoEspacoSubtitulo{3mm}, por exemplo.
+\newcommand{\rostoEspacoSubtituloValor}{1mm}
+\newcommand{\rostoEspacoSubtitulo}[1]{\renewcommand{\rostoEspacoSubtituloValor}{#1}}

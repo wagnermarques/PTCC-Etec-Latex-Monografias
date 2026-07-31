@@ -1,0 +1,24 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{paginaembranco}[2026/07/31 Pagina 2 -- verso da capa, em branco]
+
+% ---------------------------------------------------------------------------
+% PAGINA 2 -- PAGINA EM BRANCO (verso da capa)
+%
+% Na edicao de referencia a pagina 2 existe e e totalmente vazia: sem texto,
+% sem cabecalho e sem folio. Ela nao e "pulada" -- ocupa uma pagina de verdade,
+% para que a folha de rosto caia na pagina 3.
+%
+% Um \newpage sozinho NAO produz essa pagina: o LaTeX descarta paginas vazias.
+% Por isso o \null abaixo (uma caixa vazia) -- e ele que materializa a folha.
+%
+% Uso (no main.tex do livro):
+%   \usepackage{../../latex-shared/sty/paginaembranco}
+%   \paginaembranco
+% ---------------------------------------------------------------------------
+
+\newcommand{\paginaembranco}{%
+    \clearpage
+    \thispagestyle{empty}%
+    \null
+    \clearpage
+}

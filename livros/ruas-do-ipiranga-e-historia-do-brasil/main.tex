@@ -3,13 +3,32 @@
 % Metadados especificos deste livro (a classe "livro" ja traz o resto do preambulo)
 \hypersetup{pdftitle={Ruas do Ipiranga e História do Brasil}}
 
+% Paginas iniciais: uma pagina, um pacote de estilo (a FORMA) e um arquivo em
+% frontmatter/ (o CONTEUDO). Veja documentacao/formato-livro.org.
+\usepackage{../../latex-shared/sty/capa}                % pagina 1
+\usepackage{../../latex-shared/sty/paginaembranco}      % pagina 2
+\usepackage{../../latex-shared/sty/folhaderosto}        % pagina 3
+\usepackage{../../latex-shared/sty/conselhoeditorial}   % pagina 4
+\usepackage{../../latex-shared/sty/fichacatalografica}  % pagina 5
+\usepackage{../../latex-shared/sty/universidade}        % pagina 6
+
 \title{Ruas do Ipiranga e História do Brasil}
 \author{Antônio}
 \date{\today}
 
 \begin{document}
 
-\maketitle
+% ---------------------------------------------------------------------------
+% PAGINAS INICIAIS (1 a 6), na ordem em que saem no PDF.
+% Nao ha \maketitle: quem faz o papel de pagina de titulo e a folha de rosto
+% (pagina 3). Cada \input abaixo produz exatamente uma pagina.
+% ---------------------------------------------------------------------------
+\input{frontmatter/01-capa.tex}
+\input{frontmatter/02-pagina-em-branco.tex}
+\input{frontmatter/03-folha-de-rosto.tex}
+\input{frontmatter/04-conselho-editorial.tex}
+\input{frontmatter/05-ficha-catalografica.tex}
+\input{frontmatter/06-universidade.tex}
 
 \tableofcontents
 

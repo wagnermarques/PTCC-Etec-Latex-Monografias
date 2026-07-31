@@ -1,0 +1,110 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{fichacatalografica}[2026/07/31 Pagina 5 -- creditos e ficha CIP]
+
+% ---------------------------------------------------------------------------
+% PAGINA 5 -- CREDITOS DA EDICAO E FICHA CATALOGRAFICA (CIP)
+%
+% Duas partes na mesma pagina, como na referencia:
+%   1. Creditos: copyright, editora, endereco, expediente -- tudo alinhado a
+%      esquerda, entrelinha simples, sem recuo.
+%   2. Ficha CIP: titulo centralizado em negrito entre dois filetes, o registro
+%      catalografico com recuo pendente, o CDD alinhado a direita e, no rodape
+%      do bloco, a nota sobre quem elaborou a ficha.
+%
+% A ficha catalografica e um documento tecnico: o conteudo (numero de chamada,
+% ISBN, CDD, assuntos) deve vir da biblioteca que a elaborar, nao ser inventado.
+% Este arquivo cuida so da FORMA; o conteudo fica no .tex do livro.
+%
+% Uso (no main.tex do livro):
+%   \usepackage{../../latex-shared/sty/fichacatalografica}
+%   \input{frontmatter/05-ficha-catalografica.tex}
+% ---------------------------------------------------------------------------
+
+\RequirePackage{setspace}
+
+\providecommand{\headingfont}{\sffamily\bfseries}
+
+% ---------------------------------------------------------------------------
+% Ambiente que prepara a pagina inteira
+% ---------------------------------------------------------------------------
+\newenvironment{fichacatalografica}{%
+    \clearpage
+    \thispagestyle{empty}%
+    \setstretch{1.0}%
+    \setlength{\parindent}{0pt}%
+    \setlength{\parskip}{0pt}%
+    \raggedright
+    \small
+}{%
+    \par
+    \clearpage
+}
+
+% --- Bloco de creditos ------------------------------------------------------
+% Um paragrafo por bloco, separados por uma linha em branco (como no original).
+\newcommand{\fcBloco}[1]{\par #1\par\vspace{0.8\baselineskip}}
+
+% --- Rotulo de secao do expediente (Editora-chefe, Revisao...) -------------
+\newcommand{\fcSecao}[2]{\par #1\par #2\par\vspace{0.8\baselineskip}}
+
+% ---------------------------------------------------------------------------
+% Ambiente da ficha CIP propriamente dita
+%   #1 = titulo do bloco (normalmente "CIP - Catalogacao na Publicacao")
+% Dentro dele use \fcRegistro, \fcAssuntos, \fcCDD e \fcNota.
+% ---------------------------------------------------------------------------
+\newenvironment{fichaCIP}[1]{%
+    \par\vspace{1.2\baselineskip}%
+    \begingroup
+    \centering{\headingfont\small #1\par}\endgroup
+    \vspace{0.4\baselineskip}%
+    \hrule height 0.5pt
+    \vspace{0.9\baselineskip}%
+    % A ficha e recuada em relacao a mancha, como na referencia.
+    \begin{list}{}{%
+        \setlength{\leftmargin}{10mm}%
+        \setlength{\rightmargin}{6mm}%
+        \setlength{\itemindent}{0pt}%
+        \setlength{\listparindent}{0pt}%
+        \setlength{\parsep}{0pt}%
+        \setlength{\topsep}{0pt}%
+    }\item[]%
+}{%
+    \end{list}%
+    \vspace{0.6\baselineskip}%
+    \hrule height 0.5pt
+}
+
+% --- Numero de chamada (ex.: E74), na margem esquerda do bloco -------------
+\newcommand{\fcChamada}[1]{\par\hspace*{-8mm}#1\par\vspace{-\baselineskip}}
+
+% --- Corpo do registro: recuo pendente (1a linha entra, demais recuam) -----
+\newcommand{\fcRegistro}[1]{%
+    \par\vspace{\baselineskip}%
+    \begingroup
+    \setlength{\parindent}{0pt}%
+    \hangindent=8mm \hangafter=1
+    \hspace*{8mm}#1\par
+    \endgroup
+}
+
+% --- Linhas soltas do registro (paginas, ISBN, "Inclui bibliografia"...) ---
+\newcommand{\fcLinha}[1]{\par\hspace*{16mm}#1}
+
+% --- Bloco de assuntos e entradas secundarias ------------------------------
+\newcommand{\fcAssuntos}[1]{%
+    \par\vspace{\baselineskip}%
+    \begingroup
+    \setlength{\parindent}{0pt}%
+    \hangindent=0mm \hangafter=1
+    \hspace*{12mm}#1\par
+    \endgroup
+}
+
+% --- CDD, alinhado a direita ------------------------------------------------
+\newcommand{\fcCDD}[1]{\par\vspace{0.6\baselineskip}\hfill #1\par}
+
+% --- Nota de rodape da ficha (quem a elaborou), centralizada e menor -------
+\newcommand{\fcNota}[1]{%
+    \par\vspace{0.5\baselineskip}%
+    \begingroup\centering\footnotesize #1\par\endgroup
+}

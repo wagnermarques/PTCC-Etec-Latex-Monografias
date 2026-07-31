@@ -112,6 +112,66 @@ abaixo, e pode ser ajustado de forma independente.
 - Entradas de capitulo e secao com preenchimento pontilhado ate o folio.
 - Links azuis do sumario/citacoes vem do =hyperref= (=colorlinks=).
 
+* Paginas Pre-textuais (1 a 6)
+
+As seis primeiras paginas do PDF de referencia foram remontadas seguindo
+uma regra simples: *uma pagina, um pacote de estilo (a forma) e um
+arquivo =.tex= (o conteudo)*.
+
+| Pag. | Estilo (=latex-shared/sty/=) | Conteudo (=livros/<livro>/frontmatter/=) |
+|------+------------------------------+------------------------------------------|
+|    1 | =capa.sty=                   | =01-capa.tex=                            |
+|    2 | =paginaembranco.sty=         | =02-pagina-em-branco.tex=                |
+|    3 | =folhaderosto.sty=           | =03-folha-de-rosto.tex=                  |
+|    4 | =conselhoeditorial.sty=      | =04-conselho-editorial.tex=              |
+|    5 | =fichacatalografica.sty=     | =05-ficha-catalografica.tex=             |
+|    6 | =universidade.sty=           | =06-universidade.tex=                    |
+
+** Por que =.sty= e nao um =.cls= por pagina
+
+Um documento LaTeX tem *uma* =\documentclass= e so uma. Nao existe
+"um =.cls= por pagina": a classe define o documento inteiro (formato do
+papel, fontes, titulos, sumario), e e o que =latex-shared/cls/livro.cls=
+ja faz para o livro todo.
+
+O mecanismo para separar *um pedaco de formatacao por arquivo* e o
+pacote (=.sty=), carregado com =\usepackage=. Foi o que se usou aqui:
+cada pagina pre-textual tem o seu, todos independentes entre si e
+carregados no =main.tex= do livro:
+
+#+begin_src latex
+\usepackage{../../latex-shared/sty/capa}                % pagina 1
+\usepackage{../../latex-shared/sty/paginaembranco}      % pagina 2
+% ... e assim por diante
+#+end_src
+
+O caminho relativo (=../../=) e o mesmo truque ja usado na
+=\documentclass=: ele mantem o projeto funcionando tanto no container
+quanto no Overleaf, sem depender de =TEXINPUTS=. O efeito colateral e um
+aviso benigno no log ("You have requested package ... but the package
+provides ..."), identico ao que a classe ja produz.
+
+** Notas de implementacao
+
+- *Capa e folha de rosto sao desenhos em TikZ*, remontados a olho a
+  partir do PDF -- nao sao extraidos do original feito no InDesign.
+  Formas, cores e posicoes estao em blocos comentados e podem ser
+  ajustadas isoladamente.
+- *Logotipos*: CDeP3, Cultura Academica e unesp 50 anos sao imagens que
+  este repositorio nao tem. Se existirem =figures/logo-cdep3.pdf= (ou
+  =.png=), =figures/logo-cultura-academica.*= e =figures/logo-unesp.*=,
+  eles entram automaticamente; senao, entra um texto no lugar.
+- *Fonte em nos multilinha do TikZ*: a troca de fonte tem de ir na chave
+  =font== do no. Escrita dentro do texto do no, ela vale so para a
+  primeira linha -- as seguintes voltam para a fonte do documento.
+- *Entrelinha*: capa e folha de rosto usam =\setstretch{1.0}=; o
+  =\setstretch{1.30}= do miolo (Camada 3) tambem valeria dentro dos nos
+  e afastaria demais as linhas do titulo.
+- *Pagina 2 em branco*: um =\newpage= sozinho nao a produz (o LaTeX
+  descarta paginas vazias). E preciso o =\null= de =\paginaembranco=.
+- *Sem =\maketitle==: quem faz o papel de pagina de titulo e a folha de
+  rosto (pagina 3).
+
 * Como Regerar e Conferir
 
 #+begin_src bash
@@ -125,10 +185,16 @@ Para comparar com a referencia, renderize as paginas e inspecione
 
 * Pontos em Aberto / Proximos Passos
 
-- *Pre-textuais do modelo* (folha de rosto, expediente, ficha
-  catalografica + ISBN, conselho editorial, pagina institucional): ainda
-  nao implementados -- ficariam numa proxima etapa (macros na classe ou
-  =.tex= por livro).
+- *Pre-textuais do modelo*: implementadas as paginas 1 a 6 (veja a secao
+  "Paginas Pre-textuais"). Em aberto:
+  - os *logotipos* ainda entram como texto, por falta dos arquivos de
+    imagem;
+  - o conteudo transcrito e o do livro de REFERENCIA -- ficha CIP, ISBN,
+    CDD, conselho editorial e nomes da gestao precisam ser substituidos
+    pelos dados deste livro (a ficha tem de ser elaborada por
+    bibliotecario e o ISBN, solicitado a editora);
+  - a *4a capa* e as demais pre-textuais (dedicatoria, sumario,
+    apresentacao) nao foram tratadas.
 - *Peso dos titulos*: a referencia usa Lato *Black*; aqui usamos Lato em
   negrito. O peso Black pode ser selecionado via opcoes do pacote =lato=,
   se desejado.

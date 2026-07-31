@@ -1,0 +1,61 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{conselhoeditorial}[2026/07/31 Pagina 4 -- conselho editorial]
+
+% ---------------------------------------------------------------------------
+% PAGINA 4 -- CONSELHO EDITORIAL
+%
+% Titulo centralizado em negrito e, abaixo, blocos com o nome do cargo em
+% italico seguido dos integrantes. Texto alinhado a esquerda (bandeira), sem
+% recuo de paragrafo e com entrelinha simples -- diferente do miolo, que e
+% justificado e com entrelinha folgada. Sem cabecalho e sem folio.
+%
+% Na referencia os nomes aparecem sublinhados em azul: sao links para o Lattes
+% de cada integrante. Use \ceNome{Nome}{URL} para reproduzir isso; se nao
+% houver link, basta escrever o nome direto.
+%
+% Uso (no main.tex do livro):
+%   \usepackage{../../latex-shared/sty/conselhoeditorial}
+%   \input{frontmatter/04-conselho-editorial.tex}
+% ---------------------------------------------------------------------------
+
+\RequirePackage{setspace}
+\RequirePackage{xcolor}
+
+\providecommand{\headingfont}{\sffamily\bfseries}
+
+% ---------------------------------------------------------------------------
+% Ambiente que prepara a pagina inteira
+% ---------------------------------------------------------------------------
+\newenvironment{conselhoeditorial}[1]{%
+    \clearpage
+    \thispagestyle{empty}%
+    \setstretch{1.0}%
+    \setlength{\parindent}{0pt}%
+    \setlength{\parskip}{0pt}%
+    \raggedright
+    \small
+    % Titulo centralizado, em negrito, com folga abaixo
+    \begingroup
+        \centering
+        {\headingfont\normalsize #1\par}%
+        \endgroup
+    \vspace{1.4\baselineskip}%
+    \par
+}{%
+    \par
+    \clearpage
+}
+
+% --- Cargo/secao do conselho (Editora-chefe, Presidente, Membros...) --------
+\newcommand{\ceSecao}[1]{\par\vspace{0.9\baselineskip}{\itshape #1}\par}
+
+% --- Uma entrada (uma pessoa e sua filiacao) -------------------------------
+% Fica em um paragrafo proprio; as linhas seguintes NAO sao recuadas, como na
+% referencia.
+\newcommand{\ceEntrada}[1]{\par #1\par}
+
+% --- Nome com link para o Lattes (ou outro endereco) -----------------------
+% Sem hyperref carregado, cai para o nome sublinhado, sem link.
+\newcommand{\ceNome}[2]{%
+    \@ifundefined{href}{\underline{#1}}{\href{#2}{#1}}%
+}

@@ -1,0 +1,59 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{universidade}[2026/07/31 Pagina 6 -- creditos institucionais da Unesp]
+
+% ---------------------------------------------------------------------------
+% PAGINA 6 -- CREDITOS INSTITUCIONAIS (UNIVERSIDADE ESTADUAL PAULISTA)
+%
+% Duas colunas independentes: a da esquerda traz a reitoria e a coordenadoria;
+% a da direita, as equipes. Em cada entrada o CARGO vem em negrito e os nomes
+% logo abaixo, em texto normal, um por linha. Entrelinha simples, sem recuo,
+% sem cabecalho e sem folio.
+%
+% As colunas sao minipages lado a lado (nao \twocolumn nem multicol) de
+% proposito: assim cada coluna comeca no topo e o conteudo NAO transborda de
+% uma para a outra -- que e o comportamento da pagina de referencia.
+%
+% Uso (no main.tex do livro):
+%   \usepackage{../../latex-shared/sty/universidade}
+%   \input{frontmatter/06-universidade.tex}
+% ---------------------------------------------------------------------------
+
+\RequirePackage{setspace}
+
+\providecommand{\headingfont}{\sffamily\bfseries}
+
+% ---------------------------------------------------------------------------
+% Ambiente que prepara a pagina inteira
+% ---------------------------------------------------------------------------
+\newenvironment{creditosuniversidade}{%
+    \clearpage
+    \thispagestyle{empty}%
+    \setstretch{1.0}%
+    \setlength{\parindent}{0pt}%
+    \setlength{\parskip}{0pt}%
+    \raggedright
+    \small
+}{%
+    \par
+    \clearpage
+}
+
+% --- As duas colunas --------------------------------------------------------
+%   #1 = conteudo da coluna esquerda   #2 = conteudo da coluna direita
+\newcommand{\uniColunas}[2]{%
+    \noindent
+    \begin{minipage}[t]{0.47\linewidth}\raggedright #1\end{minipage}%
+    \hfill
+    \begin{minipage}[t]{0.47\linewidth}\raggedright #2\end{minipage}%
+}
+
+% --- Uma entrada: cargo em negrito, nomes abaixo ---------------------------
+%   #1 = cargo (pode ter \\ para quebrar em duas linhas)
+%   #2 = nome ou nomes (separe varios com \\)
+\newcommand{\uniCargo}[2]{%
+    {\headingfont #1}\par
+    #2\par
+}
+
+% --- Separador entre grupos de entradas ------------------------------------
+\newcommand{\uniGrupo}{\par\vspace{0.9\baselineskip}}
