@@ -1,13 +1,33 @@
 .PHONY: build pdf docx odt clean clean-one all help docker-build
 
+include mk/engine.mk
+
 # Docker images
-DOCKER_IMAGE_LATEX  = ruasdoipiranga-latex:latest
-DOCKERFILE          = containers/Dockerfile
+DOCKER_IMAGE_LATEX          = ruasdoipiranga-latex:latest
+DOCKERFILE                  = containers/Dockerfile
+# Overleaf-compatible mirror image (see containers/Dockerfile.overleaf for
+# why we don't use Overleaf's own gated image, and which TeX Live year).
+DOCKER_IMAGE_LATEX_OVERLEAF = ruasdoipiranga-latex-overleaf:latest
+DOCKERFILE_OVERLEAF         = containers/Dockerfile.overleaf
 # Pinned by digest (was pandoc/core:latest as of 2026-06-13) for reproducible
 # builds over time. To update deliberately: `docker pull pandoc/core:latest`,
 # then replace the digest with the new `docker image inspect ... --format
 # '{{.RepoDigests}}'` value.
 DOCKER_IMAGE_PANDOC = pandoc/core@sha256:8d7467e8ee40b0365a344c3d41067d6d2349da52e9961e4229f331094806fb14
+
+# ENGINE (from mk/engine.mk) selects which image/Dockerfile a PDF build uses,
+# and the PDF filename reflects the choice so both can coexist:
+#   make pdf texlive   (default) -> livros/<livro>/main.pdf
+#   make pdf overleaf             -> livros/<livro>/main-overleaf.pdf
+ifeq ($(ENGINE),overleaf)
+BUILD_IMAGE      = $(DOCKER_IMAGE_LATEX_OVERLEAF)
+BUILD_DOCKERFILE = $(DOCKERFILE_OVERLEAF)
+PDF_SUFFIX       = -overleaf
+else
+BUILD_IMAGE      = $(DOCKER_IMAGE_LATEX)
+BUILD_DOCKERFILE = $(DOCKERFILE)
+PDF_SUFFIX       =
+endif
 
 # Default metadata for docx/odt exports; override per book if needed, e.g.
 #   make docx LIVRO=<folder> TITLE="Outro Titulo" AUTHOR="Outro Autor"
@@ -24,39 +44,45 @@ LIVROS = $(shell find livros -mindepth 1 -maxdepth 1 -type d | xargs -n1 basenam
 
 help:
 	@echo "First-time setup:"
-	@echo "  make docker-build               Build the LaTeX image (once, or after containers/Dockerfile changes)"
+	@echo "  make docker-build               Build the texlive LaTeX image (default engine)"
+	@echo "  make docker-build overleaf       Build the Overleaf-mirror LaTeX image"
 	@echo ""
 	@echo "Available books:"
 	@for l in $(LIVROS); do echo "  - $$l"; done
 	@echo ""
 	@echo "Commands (from the project root):"
-	@echo "  make build LIVRO=<folder>       Build a book's PDF (alias: make pdf)"
+	@echo "  make build LIVRO=<folder> [texlive|overleaf]   Build a book's PDF (alias: make pdf)"
 	@echo "  make docx  LIVRO=<folder>       Export a book to DOCX"
 	@echo "  make odt   LIVRO=<folder>       Export a book to ODT"
-	@echo "  make all                        Build PDFs for every book"
+	@echo "  make all   [texlive|overleaf]   Build PDFs for every book"
 	@echo "  make clean                      Remove build artifacts for every book"
 	@echo ""
+	@echo "Engine choice for the PDF build (texlive is the default):"
+	@echo "  make pdf LIVRO=<folder> texlive    -> livros/<folder>/main.pdf"
+	@echo "  make pdf LIVRO=<folder> overleaf   -> livros/<folder>/main-overleaf.pdf"
+	@echo ""
 	@echo "Or, from inside livros/<folder>/ itself:"
-	@echo "  make pdf | make docx | make odt | make clean"
+	@echo "  make pdf [texlive|overleaf] | make docx | make odt | make clean"
 
-# Build the LaTeX image used to compile every book
+# Build the LaTeX image used to compile every book.
+# Usage: make docker-build [texlive|overleaf]  (texlive is the default)
 docker-build:
-	docker build -t $(DOCKER_IMAGE_LATEX) -f $(DOCKERFILE) .
+	docker build -t $(BUILD_IMAGE) -f $(BUILD_DOCKERFILE) .
 
-# Build a specific book's PDF using latexmk inside Docker
-# Usage: make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil
+# Build a specific book's PDF using latexmk inside Docker.
+# Usage: make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil [texlive|overleaf]
 build:
 	@if [ -z "$(LIVRO)" ]; then \
 		echo "Error: Please specify the book folder using LIVRO=<folder_name>"; \
 		exit 1; \
 	fi
-	@if ! docker image inspect $(DOCKER_IMAGE_LATEX) >/dev/null 2>&1; then \
-		echo "LaTeX image '$(DOCKER_IMAGE_LATEX)' not found locally."; \
-		echo ">> First-time setup: run 'make docker-build' before building."; \
+	@if ! docker image inspect $(BUILD_IMAGE) >/dev/null 2>&1; then \
+		echo "LaTeX image '$(BUILD_IMAGE)' not found locally."; \
+		echo ">> First-time setup: run 'make docker-build $(ENGINE)' before building."; \
 		exit 1; \
 	fi
-	$(DOCKER_RUN) -v "$(shell pwd):/workdir" -w /workdir/livros/$(LIVRO) $(DOCKER_IMAGE_LATEX) latexmk -pdf -interaction=nonstopmode main.tex
-	@echo ">> Generated: livros/$(LIVRO)/main.pdf"
+	$(DOCKER_RUN) -v "$(shell pwd):/workdir" -w /workdir/livros/$(LIVRO) $(BUILD_IMAGE) latexmk -pdf -interaction=nonstopmode -jobname=main$(PDF_SUFFIX) main.tex
+	@echo ">> Generated: livros/$(LIVRO)/main$(PDF_SUFFIX).pdf (engine: $(ENGINE))"
 
 # Alias so `make pdf LIVRO=...` reads the same as the per-book `make pdf`
 pdf: build
@@ -80,10 +106,11 @@ odt:
 	@echo ">> Generated: livros/$(LIVRO)/main.odt"
 
 # Build every book's PDF
+# Usage: make all [texlive|overleaf]
 all:
 	@for l in $(LIVROS); do \
 		echo "Building $$l..."; \
-		$(MAKE) build LIVRO=$$l; \
+		$(MAKE) build LIVRO=$$l ENGINE=$(ENGINE); \
 	done
 
 # Remove build artifacts for a single book
@@ -100,7 +127,7 @@ clean-one:
 	fi
 	rm -rf livros/$(LIVRO)/*.aux livros/$(LIVRO)/*.log livros/$(LIVRO)/*.out livros/$(LIVRO)/*.toc livros/$(LIVRO)/*.lof livros/$(LIVRO)/*.lot \
 		livros/$(LIVRO)/*.bbl livros/$(LIVRO)/*.blg livros/$(LIVRO)/*.fls livros/$(LIVRO)/*.fdb_latexmk livros/$(LIVRO)/*.synctex.gz \
-		livros/$(LIVRO)/main.pdf
+		livros/$(LIVRO)/main.pdf livros/$(LIVRO)/main-overleaf.pdf
 
 # Remove build artifacts for every book
 clean:

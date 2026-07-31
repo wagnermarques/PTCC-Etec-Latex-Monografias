@@ -2,13 +2,14 @@
 
 (Elaborado pelo Gemini)
 
-Este projeto e uma estrutura modular em LaTeX para a escrita de livros, utilizando Docker para garantir um ambiente de compilacao consistente e portatil.
+Este projeto é uma estrutura modular em LaTeX para a escrita de livros, utilizando Docker para garantir um ambiente de compilacao consistente e portatil.
 
 ** Estrutura do Projeto
 
-- =containers/= -- Definicoes Docker (Dockerfile) usadas para compilar qualquer livro.
+- =containers/= -- Definicoes Docker usadas para compilar qualquer livro, em dois engines: =Dockerfile= (texlive, o padrao) e =Dockerfile.overleaf= (espelho do ambiente do Overleaf).
 - =latex-shared/cls/livro.cls= -- Classe LaTeX compartilhada por todos os livros (margens, pacotes basicos, etc.).
 - =livros/<nome-do-livro>/= -- Cada livro vive em sua propria pasta, com seu proprio `main.tex`, `references.bib`, `chapters/` e `figures/`.
+- =mk/engine.mk= -- Logica compartilhada que permite escolher o engine do PDF com `make pdf texlive` / `make pdf overleaf`.
 
 ** Fluxo de Desenvolvimento
 
@@ -33,12 +34,22 @@ Utilizamos Docker para evitar a necessidade de instalar ferramentas localmente. 
 
 Resumo rapido:
   #+begin_src bash
-  make docker-build                                          # so na primeira vez
-  make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o PDF
+  make docker-build                                          # so na primeira vez (engine texlive)
+  make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o PDF -> main.pdf
   make docx  LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o DOCX
   make odt   LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o ODT
   make clean                                                  # limpa os artefatos gerados
   #+end_src
+
+Por padrao o PDF e compilado com a imagem =texlive/texlive= pinada (=containers/Dockerfile=). Para compilar com a imagem espelho do Overleaf (=containers/Dockerfile.overleaf=) -- util para conferir se o livro tambem compila la antes de subir para o Overleaf --, basta adicionar a palavra `overleaf` ao comando (`texlive` tambem funciona, e o padrao explicito). O nome do PDF gerado reflete a escolha, entao os dois podem conviver:
+
+  #+begin_src bash
+  make docker-build overleaf                                          # so na primeira vez com este engine
+  make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil overleaf     # gera main-overleaf.pdf
+  make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil texlive      # gera main.pdf (padrao, explicito)
+  #+end_src
+
+De dentro da pasta do livro funciona igual: `make pdf overleaf` (gera =main-overleaf.pdf=) ou so `make pdf` (gera =main.pdf=).
 
 
 *** 3. Compartilhando com o Overleaf
@@ -74,9 +85,9 @@ O estado atual e melhor descrito como: *andaime pronto, conteudo ainda nao escri
 |-----------------------------+-----------+---------------------------------------------------------|
 | Arquitetura do build        | Maduro    | Multi-livro, sem duplicacao, extensivel sem editar nada  |
 | Documentacao                | Maduro    | =documentacao/index.org= e completo e didatico           |
-| Reprodutibilidade           | Parcial   | Docker sim, mas imagens em =:latest= (nao pinadas)       |
+| Reprodutibilidade           | Boa       | Imagens pinadas por digest (=texlive/texlive=, =pandoc/core=); engine =overleaf= disponivel como alternativa |
 | Conteudo do livro           | Embrionario | 11 linhas, com =\lipsum= e bibliografia de exemplo     |
-| Higiene do repositorio      | A revisar | =temp/=, =check.txt= e artefatos versionados soltos      |
+| Higiene do repositorio      | Boa       | =temp/= ignorado e =check.txt= removido (resolvidos); ainda ha itens menores em aberto |
 | Automacao (CI/testes)       | Ausente   | Nenhum pipeline; build so roda na maquina do autor       |
 
 ** Arquitetura
@@ -111,9 +122,9 @@ era, aparentemente, o objetivo da refatoracao dos ultimos commits.
 
 ** Pontos de Atencao
 
-*** 1. =make clean= apaga arquivos versionados
+*** 1. =make clean= apaga arquivos versionados (RESOLVIDO)
 
-Os alvos =clean-one= / =clean= removem =*.docx= e =*.odt=:
+Os alvos =clean-one= / =clean= removiam =*.docx= e =*.odt=:
 
 #+begin_src makefile
 rm -rf ... livros/$(LIVRO)/*.docx livros/$(LIVRO)/*.odt livros/$(LIVRO)/main.pdf
@@ -121,12 +132,19 @@ rm -rf ... livros/$(LIVRO)/*.docx livros/$(LIVRO)/*.odt livros/$(LIVRO)/main.pdf
 
 Mas =main.docx= e =main.odt= *estao versionados no Git* (e o
 =documentacao/index.org= diz explicitamente que devem estar, por serem a
-entrega para quem nao usa LaTeX). Ou seja: rodar =make clean= suja o
+entrega para quem nao usa LaTeX). Ou seja: rodar =make clean= sujava o
 =git status= com delecoes de arquivos rastreados.
 
-Ha duas saidas coerentes -- escolher uma:
-- tratar DOCX/ODT como artefatos (adiciona-los ao =.gitignore=); ou
-- tratar DOCX/ODT como entregas (remove-los do alvo =clean=).
+Correcao aplicada -- DOCX/ODT passaram a ser tratados como entregas, nao
+artefatos: =*.docx=/=*.odt= foram removidos do alvo =clean-one=, que agora so
+apaga os intermediarios do LaTeX e o(s) PDF(s) (=main.pdf=/=main-overleaf.pdf=):
+
+#+begin_src makefile
+rm -rf ... livros/$(LIVRO)/main.pdf livros/$(LIVRO)/main-overleaf.pdf
+#+end_src
+
+=main.docx=/=main.odt= continuam sendo regenerados normalmente por =make
+docx=/=make odt=, que sobrescrevem no lugar.
 
 *** 2. As citacoes nao sobrevivem a conversao para DOCX/ODT
 
@@ -147,28 +165,32 @@ Pandoc -- so =livros/<nome>/= vai para =/data=).
 Consequencia pratica: *o PDF e a saida confiavel; DOCX/ODT sao aproximacoes.*
 Vale documentar isso, para nao virar surpresa na hora de entregar o texto.
 
-*** 3. Imagens Docker nao pinadas
+*** 3. Imagens Docker nao pinadas (RESOLVIDO)
 
-=texlive/texlive:latest= e =pandoc/core:latest= mudam sem aviso. Hoje o build
-e reproduzivel *no espaco* (qualquer maquina), mas nao *no tempo* (daqui a um
-ano, a mesma fonte pode compilar diferente ou quebrar). Para um livro, cujo
-ciclo de vida e longo e a diagramacao importa, pinar as tags (ex:
-=texlive/texlive:TL2026-...=) e barato e evita retrabalho.
+=texlive/texlive:latest= e =pandoc/core:latest= mudavam sem aviso. O build era
+reproduzivel *no espaco* (qualquer maquina), mas nao *no tempo* (daqui a um
+ano, a mesma fonte poderia compilar diferente ou quebrar).
 
-O proprio =Dockerfile= ja demonstra consciencia do problema -- o comentario
-sugere usar tags =-historic= se faltar algum pacote --, so nao chegou a
-aplicar a ideia ao caso geral.
+Correcao aplicada -- as duas imagens foram pinadas por digest (mais forte que
+pinar por tag, ja que tags podem ser reapontadas): =texlive/texlive@sha256:...=
+no =containers/Dockerfile= e =pandoc/core@sha256:...= no =Makefile=, ambos com
+um comentario explicando como atualizar deliberadamente quando necessario.
+De quebra, o projeto ganhou um segundo engine de build (=containers/Dockerfile.overleaf=,
+tambem pinado por tag de ano), selecionavel via `make pdf overleaf`.
 
 *** 4. Higiene do repositorio
 
-- =temp/= (11 MB) nao esta no =.gitignore=. Os PDFs de dentro escapam por causa
-  da regra `*.pdf`, mas =temp/MODELO-LIVRO-PREPARADO.docx= *nao esta ignorado*
-  -- um `git add .` distraido o comita.
-- =check.txt= e um arquivo de depuracao versionado na raiz.
+- [X] RESOLVIDO -- =temp/= (11 MB) nao estava no =.gitignore=. Os PDFs de dentro
+  escapavam por causa da regra `*.pdf`, mas =temp/MODELO-LIVRO-PREPARADO.docx=
+  nao estava ignorado -- um `git add .` distraido o comitaria. Adicionado
+  =temp/= ao =.gitignore=.
+- [X] RESOLVIDO -- =check.txt= era um arquivo de depuracao versionado na raiz.
+  Removido do versionamento e apagado do disco.
 - =VS_CODE_TUTORIAL.html= e o HTML exportado do =.org= ao lado dele; e conteudo
-  gerado, versionado a mao.
+  gerado, versionado a mao. (ainda em aberto)
 - Existe alguma sobreposicao entre o =README.org= e o =documentacao/index.org=
   (ambos explicam build, Overleaf e Git), com risco de divergirem com o tempo.
+  (ainda em aberto)
 
 *** 5. Detalhes menores do LaTeX
 

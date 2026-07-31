@@ -1,0 +1,136 @@
+#+TITLE: Inventario de Formatos - Classe =livro.cls=
+#+LANGUAGE: pt-BR
+
+* Visao Geral
+
+Este documento inventaria, camada por camada, o formato tipografico
+aplicado em =latex-shared/cls/livro.cls=. O objetivo foi *reproduzir em
+pdfLaTeX o visual da edicao DIGITAL* do livro de referencia
+=temp/LIVRO24-EFD-VERSAO-DIGITAL-LOGOS-CAPA-FINAL.pdf= (Cultura
+Academica / CDeP3-Unesp), que foi diagramado no Adobe InDesign.
+
+Como nao existe um =.tex=/=.cls= original para copiar, o layout foi
+*medido pagina a pagina* no PDF de referencia (mancha de texto,
+entrelinha, recuos, fontes) e reconstruido em LaTeX. Todos os valores da
+tabela abaixo saem dessas medicoes.
+
+Nesta etapa foram aplicados *apenas os estilos tipograficos* (o "formato"
+reutilizavel que todo livro do repositorio herda). As paginas de
+pre-textual especificas do modelo (folha de rosto, expediente, ficha
+catalografica/ISBN, conselho editorial) *nao* fazem parte desta etapa.
+
+* Restricoes de Toolchain
+
+- *Engine*: continua pdfLaTeX (=latexmk -pdf=). Nenhuma troca para
+  XeLaTeX/LuaLaTeX foi necessaria.
+- *Container*: validado no espelho Overleaf
+  (=ghcr.io/ayaka-notes/texlive-full:2025.1=), com =make pdf overleaf=.
+  Todos os pacotes usados estao no esquema *full* do TeX Live, tanto na
+  imagem =texlive= quanto na espelho-Overleaf -- sem =tlmgr install=.
+- *Fontes proprietarias*: a referencia usa Arial (corpo) e Lato
+  (titulos). Arial nao e livre e nao existe no TeX Live (nem no
+  Overleaf), entao foi usado o clone metrico *TeX Gyre Heros*. Lato e
+  livre e esta no TeX Live.
+
+* Pagina de Referencia - Medidas
+
+| Grandeza                    | Valor medido na referencia   |
+|-----------------------------+------------------------------|
+| Formato do miolo            | 210 x 280 mm (nao e A4)      |
+| Margens esquerda / direita  | 12,7 mm (0,5") cada          |
+| Largura da mancha           | 184,6 mm                     |
+| Topo do corpo (ate o texto) | 22,9 mm                      |
+| Base                        | 19,2 mm                      |
+| Cabecalho                   | ~3,4 mm do topo              |
+| Recuo de 1a linha           | ~1,25 cm (35 pt)             |
+| Passo de entrelinha         | 18 pt (corpo ~11 pt)         |
+| Fonte do corpo              | Arial  -> TeX Gyre Heros     |
+| Fonte dos titulos           | Lato Black/Semibold -> Lato  |
+
+* Inventario de Camadas
+
+Cada bloco em =livro.cls= esta comentado com o mesmo nome de camada
+abaixo, e pode ser ajustado de forma independente.
+
+** Camada 0 - Classe base
+
+- =\LoadClass[11pt,oneside]{book}=.
+- =oneside= reproduz a edicao digital (pagina unica, sem espelhamento de
+  margens).
+
+** Camada 1 - Geometria da pagina
+
+- Pacote: =geometry=.
+- Papel 210 x 280 mm; margens L/R = 12,7 mm; topo do corpo 22,9 mm; base
+  19,2 mm; =headsep= e =footskip= ajustados para o cabecalho junto ao
+  topo e o folio no rodape.
+
+** Camada 2 - Fontes
+
+- Pacotes: =tgheros= (corpo) + =lato= (titulos).
+- Corpo em *TeX Gyre Heros* (clone metrico de Helvetica/Arial), definido
+  como familia padrao (=\familydefault = \sfdefault=).
+- Titulos em *Lato*, acessados pela macro =\headingfont=.
+- *Degradacao graciosa*: se =lato.sty= nao existir (ex.: TeX Live de
+  distro enxuto, como o do host Fedora), =\headingfont= cai para
+  sans-negrito e a compilacao continua. O visual com Lato so aparece por
+  completo na imagem full/Overleaf.
+
+** Camada 3 - Corpo de texto
+
+- Pacotes: =setspace=, =indentfirst=, =microtype=.
+- Justificado (padrao do =book=); entrelinha =\setstretch{1.30}= (passo
+  ~18 pt); recuo de 1a linha =1.25cm=; =\parskip = 0pt=.
+- =indentfirst= recua tambem o *primeiro* paragrafo apos cada titulo,
+  como na referencia (o LaTeX nao faz isso por padrao).
+
+** Camada 4 - Titulos
+
+- Pacote: =titlesec=.
+- =\chapter=: centralizado, CAIXA ALTA, Lato, 18/22 pt. =\chapter*=
+  (pre-textual) sai sem numero; =\chapter= numerado exibe o numero.
+  Reproduz APRESENTACAO / PREFACIO / SUMARIO da referencia.
+- =\section= / =\subsection=: Lato, alinhados a esquerda.
+
+** Camada 5 - Cabecalho e rodape
+
+- Pacote: =fancyhdr= (+ =xcolor=).
+- Cabecalho: titulo do livro centralizado, CAIXA ALTA, Lato, cinza,
+  corpo pequeno. Fonte do texto: =\setrunningtitle{...}=; se nao for
+  definido, usa o =\title{...}= automaticamente.
+- Rodape: folio (numero de pagina) centralizado.
+- Sem filetes. A pagestyle =plain= (aberturas de capitulo) recebe o mesmo
+  cabecalho/rodape, para o "correr" continuar nas aberturas (como na
+  referencia).
+
+** Camada 6 - Sumario
+
+- Pacote: =titletoc= (+ hook de babel).
+- Titulo "SUMARIO": =\contentsname= redefinido via
+  =\addto\captionsportuguese= (necessario porque o babel-pt sobrescreve
+  o nome em =\begin{document}=; sem isso sairia "Conteudo").
+- Entradas de capitulo e secao com preenchimento pontilhado ate o folio.
+- Links azuis do sumario/citacoes vem do =hyperref= (=colorlinks=).
+
+* Como Regerar e Conferir
+
+#+begin_src bash
+# de dentro da pasta do livro:
+cd livros/ruas-do-ipiranga-e-historia-do-brasil
+make pdf overleaf        # build fiel (Lato real), gera main-overleaf.pdf
+#+end_src
+
+Para comparar com a referencia, renderize as paginas e inspecione
+=main-overleaf.pdf= ao lado de =temp/LIVRO24-...pdf=.
+
+* Pontos em Aberto / Proximos Passos
+
+- *Pre-textuais do modelo* (folha de rosto, expediente, ficha
+  catalografica + ISBN, conselho editorial, pagina institucional): ainda
+  nao implementados -- ficariam numa proxima etapa (macros na classe ou
+  =.tex= por livro).
+- *Peso dos titulos*: a referencia usa Lato *Black*; aqui usamos Lato em
+  negrito. O peso Black pode ser selecionado via opcoes do pacote =lato=,
+  se desejado.
+- *Numeracao de capitulo*: =\chapter= numerado mostra o numero; a
+  pre-textual da referencia usa =\chapter*= (sem numero).

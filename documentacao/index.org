@@ -27,7 +27,8 @@ docker info
 #+begin_example
 .
 ├── containers/
-│   └── Dockerfile                 # Imagem LaTeX usada para compilar os livros
+│   ├── Dockerfile                 # Imagem LaTeX (engine texlive, o padrao)
+│   └── Dockerfile.overleaf        # Imagem LaTeX espelho do Overleaf (engine overleaf)
 ├── latex-shared/
 │   └── cls/
 │       └── livro.cls              # Classe LaTeX compartilhada por todos os livros
@@ -37,13 +38,15 @@ docker info
 │       ├── references.bib         # Bibliografia
 │       ├── chapters/              # Um arquivo .tex por capitulo
 │       ├── figures/               # Imagens usadas no livro
-│       ├── main.pdf               # Gerado por `make build` (nao versionado)
+│       ├── main.pdf               # Gerado por `make build` (engine texlive, nao versionado)
+│       ├── main-overleaf.pdf      # Gerado por `make build overleaf` (nao versionado)
 │       ├── main.docx              # Gerado por `make docx`
 │       └── main.odt               # Gerado por `make odt`
 ├── documentacao/
 │   └── index.org                  # Este guia
 ├── mk/
-│   └── livro.mk                   # Logica compartilhada dos comandos "de dentro do livro"
+│   ├── livro.mk                   # Logica compartilhada dos comandos "de dentro do livro"
+│   └── engine.mk                  # Logica compartilhada da escolha de engine (texlive/overleaf)
 └── Makefile                       # Todos os comandos de build
 #+end_example
 
@@ -76,6 +79,42 @@ make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil
 #+end_src
 
 O arquivo gerado fica em =livros/ruas-do-ipiranga-e-historia-do-brasil/main.pdf=.
+
+*** Escolhendo o engine de compilacao (texlive ou overleaf)
+
+Por padrao o PDF e compilado com a imagem =texlive/texlive= pinada por digest
+(definida em =containers/Dockerfile=). Existe uma segunda imagem, definida em
+=containers/Dockerfile.overleaf=, que espelha o ambiente de compilacao do
+Overleaf (=ghcr.io/ayaka-notes/texlive-full=) -- util para conferir, antes de
+subir o livro para o Overleaf, que ele tambem compila la sem surpresas.
+
+Para escolher o engine, adicione a palavra `texlive` ou `overleaf` ao comando
+(nao e `ENGINE=overleaf`, embora isso tambem funcione -- veja o comentario em
+=mk/engine.mk= se quiser entender o truque por tras disso):
+
+#+begin_src bash
+make docker-build overleaf                                        # so na primeira vez com este engine
+make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil overleaf    # gera main-overleaf.pdf
+make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil texlive     # gera main.pdf (padrao, explicito)
+#+end_src
+
+O nome do PDF gerado reflete o engine escolhido, entao os dois arquivos podem
+conviver na mesma pasta do livro sem um sobrescrever o outro:
+
+| Comando                          | Engine   | Arquivo gerado |
+|-----------------------------------+----------+----------------|
+| =make build LIVRO=<livro>=        | texlive  | =main.pdf=      |
+| =make build LIVRO=<livro> texlive= | texlive  | =main.pdf=      |
+| =make build LIVRO=<livro> overleaf= | overleaf | =main-overleaf.pdf= |
+
+=make clean= (e =make clean-one=) removem os dois arquivos =main.pdf= e
+=main-overleaf.pdf= de uma vez, independente do engine usado para gera-los.
+
+Antes de escolher `overleaf`, confira a versao real do TeX Live do seu
+projeto no Overleaf (Menu > Settings > Compiler): o comentario no topo de
+=containers/Dockerfile.overleaf= explica quais anos estao disponiveis e por
+que a imagem oficial do Overleaf nao pode ser usada diretamente (e gated
+atras do Overleaf Server Pro).
 
 ** Gerar o DOCX (Microsoft Word) de um livro
 
@@ -119,11 +158,12 @@ Para simplificar o dia a dia, voce nao precisa ficar na raiz do projeto nem digi
 
 #+begin_src bash
 cd livros/ruas-do-ipiranga-e-historia-do-brasil
-make pdf      # gera main.pdf
-make docx     # gera main.docx
-make odt      # gera main.odt
-make clean    # remove os artefatos gerados so deste livro
-make help     # lista os comandos disponiveis
+make pdf           # gera main.pdf (engine texlive, o padrao)
+make pdf overleaf  # gera main-overleaf.pdf (engine espelho do Overleaf)
+make docx          # gera main.docx
+make odt           # gera main.odt
+make clean         # remove os artefatos gerados so deste livro
+make help          # lista os comandos disponiveis
 #+end_src
 
 Isso funciona porque cada pasta de livro tem um =Makefile= de uma linha que descobre o nome do livro pelo nome da propria pasta e delega o trabalho para o =Makefile= da raiz -- o resultado e identico ao de rodar `make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil` na raiz.
