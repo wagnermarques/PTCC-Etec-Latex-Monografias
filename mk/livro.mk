@@ -33,3 +33,8 @@ help:
 	@echo "  make docx             Gera o DOCX deste livro"
 	@echo "  make odt              Gera o ODT deste livro"
 	@echo "  make clean            Remove os artefatos gerados deste livro"
+	@echo ""
+	@echo "Na primeira vez que voce gera o PDF com um engine, a imagem Docker"
+	@echo "correspondente e construida automaticamente: essa execucao demora"
+	@echo "alguns minutos. Das proximas vezes a imagem ja existe e o build comeca"
+	@echo "na hora."

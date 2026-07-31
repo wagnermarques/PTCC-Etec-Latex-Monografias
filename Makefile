@@ -43,7 +43,9 @@ DOCKER_RUN = docker run --rm --user "$(DOCKER_UID):$(DOCKER_GID)"
 LIVROS = $(shell find livros -mindepth 1 -maxdepth 1 -type d | xargs -n1 basename | sort)
 
 help:
-	@echo "First-time setup:"
+	@echo "First-time setup: nothing to do -- the LaTeX image is built automatically"
+	@echo "the first time you build a book. That first run takes several minutes;"
+	@echo "later runs reuse the image. To build (or rebuild) the image on demand:"
 	@echo "  make docker-build               Build the texlive LaTeX image (default engine)"
 	@echo "  make docker-build overleaf       Build the Overleaf-mirror LaTeX image"
 	@echo ""
@@ -77,9 +79,16 @@ build:
 		exit 1; \
 	fi
 	@if ! docker image inspect $(BUILD_IMAGE) >/dev/null 2>&1; then \
-		echo "LaTeX image '$(BUILD_IMAGE)' not found locally."; \
-		echo ">> First-time setup: run 'make docker-build $(ENGINE)' before building."; \
-		exit 1; \
+		echo ""; \
+		echo "LaTeX image '$(BUILD_IMAGE)' not found locally -- building it now."; \
+		echo ">> This is a ONE-TIME setup: it downloads a full TeX Live"; \
+		echo ">> distribution, so expect several minutes (and a few GB) of wait."; \
+		echo ">> Every build after this one reuses the image and starts right away."; \
+		echo ""; \
+		$(MAKE) docker-build ENGINE=$(ENGINE); \
+		echo ""; \
+		echo ">> Image ready. Proceeding with the book build..."; \
+		echo ""; \
 	fi
 	$(DOCKER_RUN) -v "$(shell pwd):/workdir" -w /workdir/livros/$(LIVRO) $(BUILD_IMAGE) latexmk -pdf -interaction=nonstopmode -jobname=main$(PDF_SUFFIX) main.tex
 	@echo ">> Generated: livros/$(LIVRO)/main$(PDF_SUFFIX).pdf (engine: $(ENGINE))"

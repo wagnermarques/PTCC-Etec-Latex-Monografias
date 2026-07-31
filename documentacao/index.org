@@ -54,12 +54,26 @@ Repare que cada pasta em =livros/<nome-do-livro>/= tambem tem seu proprio =Makef
 
 Cada livro guarda seu proprio texto, bibliografia e figuras em =livros/<nome-do-livro>/=, e todo artefato gerado (PDF, DOCX, ODT, e os arquivos intermediarios do LaTeX) tambem e escrito ali dentro -- nada e criado na raiz do projeto. A unica coisa que os livros compartilham entre si e a classe LaTeX em =latex-shared/cls/livro.cls= (veja a proxima secao).
 
-* Primeiro Uso: Construir a Imagem Docker
+* Primeiro Uso: A Imagem Docker e Construida Sozinha
 
-Antes do primeiro build, construa a imagem Docker usada para compilar os livros (isso so precisa ser feito de novo se o arquivo =containers/Dockerfile= mudar):
+Nao ha nenhum passo de preparacao antes do primeiro build. Quando voce roda
+=make build= (ou =make pdf= de dentro da pasta do livro), o Makefile verifica se
+a imagem Docker do engine escolhido ja existe na maquina e, se nao existir, a
+constroi automaticamente antes de compilar o livro.
+
+*Essa primeira execucao demora* -- alguns minutos e alguns GB de download, porque
+uma distribuicao TeX Live inteira e baixada. E uma espera unica: a imagem fica
+guardada no Docker e todos os builds seguintes comecam imediatamente. Cada engine
+tem a sua propria imagem, entao a espera acontece uma vez para =texlive= e, se
+voce usar, mais uma vez para =overleaf=.
+
+Se quiser construir a imagem por conta propria (ou reconstrui-la depois de mudar
+=containers/Dockerfile=, ja que a construcao automatica so acontece quando a
+imagem nao existe):
 
 #+begin_src bash
-make docker-build
+make docker-build            # engine texlive (padrao)
+make docker-build overleaf   # imagem espelho do Overleaf
 #+end_src
 
 * Comandos Disponiveis
@@ -93,7 +107,6 @@ Para escolher o engine, adicione a palavra `texlive` ou `overleaf` ao comando
 =mk/engine.mk= se quiser entender o truque por tras disso):
 
 #+begin_src bash
-make docker-build overleaf                                        # so na primeira vez com este engine
 make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil overleaf    # gera main-overleaf.pdf
 make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil texlive     # gera main.pdf (padrao, explicito)
 #+end_src
@@ -221,11 +234,22 @@ O LaTeX com bibliografia (bibtex) as vezes precisa de mais de uma passada para r
 
 Os comandos do Makefile ja rodam o container Docker com o mesmo usuario do seu sistema (via =--user=), entao os arquivos gerados (PDF, DOCX, ODT, etc.) devem pertencer ao seu usuario, nao ao root. Se isso nao acontecer, verifique se voce esta usando a versao mais recente do =Makefile=.
 
-** Imagem Docker nao encontrada
+** O build parece "travado" na primeira vez
 
-Se aparecer a mensagem "LaTeX image ... not found locally", rode primeiro:
+Se aparecer a mensagem "LaTeX image ... not found locally -- building it now" e o
+comando ficar varios minutos baixando coisas, esta tudo certo: o Makefile esta
+construindo a imagem Docker automaticamente antes de compilar o livro. Deixe
+terminar -- e uma espera unica, e o build do PDF continua sozinho logo depois.
+Nas proximas vezes a imagem ja existe e o build comeca na hora.
+
+** Reconstruir a imagem depois de mudar o Dockerfile
+
+A construcao automatica so acontece quando a imagem ainda nao existe. Se voce
+alterou =containers/Dockerfile= (ou =containers/Dockerfile.overleaf=), peca a
+reconstrucao explicitamente:
 #+begin_src bash
-make docker-build
+make docker-build            # engine texlive (padrao)
+make docker-build overleaf   # imagem espelho do Overleaf
 #+end_src
 
 * Controle de Versao (Git)

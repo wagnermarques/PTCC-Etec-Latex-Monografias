@@ -32,9 +32,10 @@ O fluxo de trabalho foi desenhado para ser simples e eficiente, utilizando ferra
 *** 2. Gerando o PDF e Outros Formatos (Build)
 Utilizamos Docker para evitar a necessidade de instalar ferramentas localmente. O guia completo, com todos os comandos e solucao de problemas, esta em [[file:documentacao/index.org][documentacao/index.org]].
 
+Nao e preciso preparar nada antes: se a imagem Docker do engine escolhido ainda nao existir na maquina, o proprio `make` a constroi automaticamente antes de compilar o livro. Essa primeira execucao demora alguns minutos (ela baixa uma distribuicao TeX Live inteira); das proximas vezes a imagem ja esta pronta e o build comeca na hora.
+
 Resumo rapido:
   #+begin_src bash
-  make docker-build                                          # so na primeira vez (engine texlive)
   make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o PDF -> main.pdf
   make docx  LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o DOCX
   make odt   LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o ODT
@@ -44,7 +45,6 @@ Resumo rapido:
 Por padrao o PDF e compilado com a imagem =texlive/texlive= pinada (=containers/Dockerfile=). Para compilar com a imagem espelho do Overleaf (=containers/Dockerfile.overleaf=) -- util para conferir se o livro tambem compila la antes de subir para o Overleaf --, basta adicionar a palavra `overleaf` ao comando (`texlive` tambem funciona, e o padrao explicito). O nome do PDF gerado reflete a escolha, entao os dois podem conviver:
 
   #+begin_src bash
-  make docker-build overleaf                                          # so na primeira vez com este engine
   make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil overleaf     # gera main-overleaf.pdf
   make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil texlive      # gera main.pdf (padrao, explicito)
   #+end_src
