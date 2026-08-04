@@ -1,17 +1,24 @@
 % ---------------------------------------------------------------------------
 % PAGINA 1 -- CAPA
 % Forma/desenho: latex-shared/sty/capa.sty
-% Conteudo: este arquivo.
+% Montagem: este arquivo.
+% Texto: variaveis.tex (\varCapaTitulo, \varCapaSubtitulo, \varCapaOrganizadores*).
 %
-% O texto abaixo veio da edicao de referencia (LIVRO24-EFD). Troque pelos
-% dados do seu livro; o desenho da capa nao precisa ser alterado.
+% Este arquivo nao guarda texto proprio: ele so diz QUAL variavel vai em QUAL
+% campo do desenho. Para trocar os dizeres da capa, edite variaveis.tex.
+%
+% Repare na diferenca entre os dois lados: \capatitulo (minusculo) e o campo,
+% definido em capa.sty; \varCapaTitulo e o texto, definido em variaveis.tex.
 % ---------------------------------------------------------------------------
 
-\capatitulo{Escola de Formação\\dos Docentes\\da Unesp}
+\capatitulo{\varCapaTitulo}
 
-\capasubtitulo{História, identidade\\e práticas pedagógicas}
+\capasubtitulo{\varCapaSubtitulo}
 
-\capaRotuloOrganizadores{Organizadoras:}
-\capaorganizadores{Neusa Maria Dal Ri\\Anna Augusta Sampaio de Oliveira}
+\capaRotuloOrganizadores{\varCapaOrganizadoresLabel}
+% Um nome por variavel; o \\ que os separa e da FORMA (a capa poe um nome por
+% linha), nao do conteudo.
+\capaorganizadores{\varCapaOrganizadoresNomeUm\\%
+                   \varCapaOrganizadoresNomeDois}
 
 \fazercapa

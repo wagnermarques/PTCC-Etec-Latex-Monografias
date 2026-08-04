@@ -3,6 +3,13 @@
 % Metadados especificos deste livro (a classe "livro" ja traz o resto do preambulo)
 \hypersetup{pdftitle={Ruas do Ipiranga e História do Brasil}}
 
+% Variaveis de conteudo: todo o texto que muda de livro para livro esta em
+% variaveis.tex, ao lado deste arquivo -- e o unico lugar a editar para trocar
+% os dizeres da capa, do conselho editorial e das aberturas de capitulo.
+% Sao \newcommand comuns, sem pacote nem mecanismo por tras; por isso basta o
+% \input. Vem antes dos demais pacotes porque eles ja podem usar as variaveis.
+\input{variaveis.tex}
+
 % Paginas iniciais: uma pagina, um pacote de estilo (a FORMA) e um arquivo em
 % frontmatter/ (o CONTEUDO). Veja documentacao/formato-livro.org.
 \usepackage{../../latex-shared/sty/capa}                % pagina 1

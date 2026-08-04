@@ -1,0 +1,89 @@
+% ---------------------------------------------------------------------------
+% VARIAVEIS DE CONTEUDO DESTE LIVRO
+%
+% Todo o texto que muda de livro para livro fica AQUI, num arquivo so. Os
+% arquivos de frontmatter/ apenas dizem qual variavel vai em qual campo do
+% desenho; nenhum deles guarda texto proprio.
+%
+% Uso: carregado pelo main.tex com \input{variaveis.tex}, no preambulo.
+% Depois disso, e so escrever \varCapaTitulo (etc.) em qualquer lugar.
+%
+% Nao ha pacote nem mecanismo por tras: sao \newcommand comuns. Por isso os
+% nomes nao tem "_" nem digitos -- um nome de macro do LaTeX so aceita letras
+% ("_" e subscrito matematico e digito nao e letra). As palavras sao separadas
+% por maiuscula (varCapaOrganizadoresLabel) e os numeros vao por extenso
+% (MembroUm, MembroDois, ...). O prefixo "var" marca que e conteudo, e evita
+% confusao com os comandos de FORMA, que tem nomes parecidos: \capatitulo (o
+% campo do desenho, em capa.sty) x \varCapaTitulo (o texto que entra nele).
+%
+% Duas coisas boas vem de graca desse jeito: se voce escrever o nome errado, o
+% LaTeX para com "Undefined control sequence" e a linha exata; e se definir a
+% mesma variavel duas vezes, \newcommand acusa em vez de deixar a segunda
+% sobrescrever a primeira em silencio.
+%
+% ATENCAO: os valores abaixo sao os do livro de REFERENCIA
+% (temp/LIVRO24-EFD-VERSAO-DIGITAL-LOGOS-CAPA-FINAL.pdf, Cultura Academica /
+% CDeP3-Unesp). Eles estao aqui para que a formatacao possa ser conferida lado
+% a lado com o original. Troque-os pelos dados de "Ruas do Ipiranga e Historia
+% do Brasil" quando o conteudo proprio estiver definido -- e o unico arquivo
+% que precisa ser tocado para isso.
+% ---------------------------------------------------------------------------
+
+
+% ===========================================================================
+% CAPA (pagina 1)  -- forma: latex-shared/sty/capa.sty
+% ===========================================================================
+% O \\ quebra a linha exatamente onde o original quebra; o desenho da capa nao
+% reflui o texto sozinho.
+\newcommand{\varCapaTitulo}{Escola de Formação\\dos Docentes\\da Unesp}
+\newcommand{\varCapaSubtitulo}{História, identidade\\e práticas pedagógicas}
+
+% "Organizadoras:" no feminino, como no original (as duas sao mulheres).
+\newcommand{\varCapaOrganizadoresLabel}{Organizadoras:}
+\newcommand{\varCapaOrganizadoresNomeUm}{Neusa Maria Dal Ri}
+\newcommand{\varCapaOrganizadoresNomeDois}{Anna Augusta Sampaio de Oliveira}
+
+
+% ===========================================================================
+% CONSELHO EDITORIAL (pagina 4) -- forma: latex-shared/sty/conselhoeditorial.sty
+% ===========================================================================
+% Na referencia, editora-chefe e presidente sao a mesma pessoa, com a filiacao
+% escrita de forma ligeiramente diferente em cada bloco; os dois textos foram
+% transcritos como estao no original.
+\newcommand{\varPageConselhoEditorialEditorChefeLabel}{Editora-chefe}
+\newcommand{\varPageConselhoEditorialEditorChefeTexto}{Profª. Drª. Maria Candida Soares Del-Masso, Universidade Estadual Paulista (Unesp), Coordenadoria de Desenvolvimento Profissional e Práticas Pedagógicas da Unesp, São Paulo, Brasil}
+
+\newcommand{\varPageConselhoEditorialPresidenteLabel}{Presidente}
+\newcommand{\varPageConselhoEditorialPresidenteTexto}{Profª. Drª. Maria Candida Soares Del-Masso, Universidade Estadual Paulista (Unesp), Coordenadoria de Desenvolvimento Profissional e Práticas Pedagógicas da Unesp, São Paulo, Brasil}
+
+% Os oito membros, na ordem alfabetica em que aparecem na pagina 4.
+\newcommand{\varPageConselhoEditorialMembrosLabel}{Membros}
+\newcommand{\varPageConselhoEditorialMembroUmTexto}{Profª. Drª. Anna Augusta Sampaio de Oliveira, Universidade Estadual Paulista (Unesp), Faculdade de Filosofia e Ciências, Câmpus de Marília, São Paulo, Brasil}
+\newcommand{\varPageConselhoEditorialMembroDoisTexto}{Profª. Drª. Daniela Melaré Vieira Barros, Universidade Aberta, Lisboa, Portugal}
+\newcommand{\varPageConselhoEditorialMembroTresTexto}{Prof. Dr. Edson do Carmo Inforsato, Universidade Estadual Paulista (Unesp), Faculdade de Ciências e Letras, Araraquara, São Paulo, Brasil}
+\newcommand{\varPageConselhoEditorialMembroQuatroTexto}{Prof. Dr. Fábio Arlindo Silva, Universidade Estadual Paulista (Unesp), Coordenadoria de Desenvolvimento Profissional e Práticas Pedagógicas da Unesp, São Paulo, Brasil}
+\newcommand{\varPageConselhoEditorialMembroCincoTexto}{Prof. Dr. Henrique Tahan Novaes, Universidade Estadual Paulista (Unesp), Coordenadoria de Desenvolvimento Profissional e Práticas Pedagógicas da Unesp, São Paulo, Brasil}
+\newcommand{\varPageConselhoEditorialMembroSeisTexto}{Prof. Dr. José Alexandre Matelli, Universidade Estadual Paulista (Unesp), Coordenadoria de Desenvolvimento Profissional e Práticas Pedagógicas da Unesp, São Paulo, Brasil}
+\newcommand{\varPageConselhoEditorialMembroSeteTexto}{Prof. Dr. José Carlos de Oliveira, Universidade Estadual Paulista (Unesp), Faculdade de Ciências Humanas e Sociais, Câmpus de Franca, São Paulo, Brasil}
+\newcommand{\varPageConselhoEditorialMembroOitoTexto}{Prof. Dr. Juan Felipe Córdoba-Restrepo, Universidad del Rosario, Bogotá, Colômbia}
+
+
+% ===========================================================================
+% ABERTURA DE CAPITULO (pagina 15 da referencia)
+% ===========================================================================
+% Na referencia cada capitulo abre com o titulo em tres idiomas (portugues,
+% ingles e espanhol) e, logo abaixo e alinhado a direita, o nome do autor.
+% Os valores sao os do primeiro capitulo do livro de referencia.
+%
+% Os titulos estao em caixa BAIXA de proposito: quem poe em CAIXA ALTA e a
+% Camada 4 da classe (\MakeUppercase), como na referencia -- la a caixa alta e
+% efeito de estilo, nao esta digitada no texto.
+%
+% Observacao: em VISION HISTORICA o original esta sem o acento de HISTORICA.
+% A transcricao mantem o erro para que a comparacao com o PDF de referencia
+% seja caractere a caractere; corrija ao trocar pelo conteudo deste livro.
+\newcommand{\varPageIntroducaoTituloEmPortugues}{A Unesp em perspectiva: visão histórica, identidade profissional e função social}
+\newcommand{\varPageIntroducaoTituloEmIngles}{Unesp in perspective: historical view, professional identity and social function}
+\newcommand{\varPageIntroducaoTituloEspanhol}{La Unesp en perspectiva: visión historica, identidad profesional y función social}
+
+\newcommand{\varPageIntroducaoAutorNomeEmbaixoDoTitulo}{Neusa Maria Dal Ri}

@@ -1,31 +1,34 @@
 % ---------------------------------------------------------------------------
 % PAGINA 4 -- CONSELHO EDITORIAL
 % Forma: latex-shared/sty/conselhoeditorial.sty
-% Conteudo: este arquivo (transcrito da edicao de referencia LIVRO24-EFD).
+% Montagem: este arquivo.
+% Texto: variaveis.tex (\varPageConselhoEditorial*).
+%
+% Este arquivo so diz a ORDEM dos blocos; os nomes e as filiacoes estao em
+% variaveis.tex. Para trocar um membro, edite la.
 %
 % Na referencia cada nome e um link para o curriculo Lattes. Aqui os nomes
-% estao em texto simples; para transformar um deles em link, troque
-%   Prof^a. Dr^a. Fulana de Tal, Universidade ...
-% por
-%   Prof^a. Dr^a. \ceNome{Fulana de Tal}{http://lattes.cnpq.br/0000}, Universidade ...
+% estao em texto simples; para transformar um deles em link, escreva o valor
+% da variavel (em variaveis.tex) assim:
+%   ... \ceNome{Fulana de Tal}{http://lattes.cnpq.br/0000}, Universidade ...
 % ---------------------------------------------------------------------------
 
 \begin{conselhoeditorial}{CONSELHO EDITORIAL da CDeP3}
 
-\ceSecao{Editora-chefe}
-\ceEntrada{Profª. Drª. Maria Candida Soares Del-Masso, Universidade Estadual Paulista (Unesp), Coordenadoria de Desenvolvimento Profissional e Práticas Pedagógicas da Unesp, São Paulo, Brasil}
+\ceSecao{\varPageConselhoEditorialEditorChefeLabel}
+\ceEntrada{\varPageConselhoEditorialEditorChefeTexto}
 
-\ceSecao{Presidente}
-\ceEntrada{Profª. Drª. Maria Candida Soares Del-Masso, Universidade Estadual Paulista (Unesp), Coordenadoria de Desenvolvimento Profissional e Práticas Pedagógicas da Unesp, São Paulo, Brasil}
+\ceSecao{\varPageConselhoEditorialPresidenteLabel}
+\ceEntrada{\varPageConselhoEditorialPresidenteTexto}
 
-\ceSecao{Membros}
-\ceEntrada{Profª. Drª. Anna Augusta Sampaio de Oliveira, Universidade Estadual Paulista (Unesp), Faculdade de Filosofia e Ciências, Câmpus de Marília, São Paulo, Brasil}
-\ceEntrada{Profª. Drª. Daniela Melaré Vieira Barros, Universidade Aberta, Lisboa, Portugal}
-\ceEntrada{Prof. Dr. Edson do Carmo Inforsato, Universidade Estadual Paulista (Unesp), Faculdade de Ciências e Letras, Araraquara, São Paulo, Brasil}
-\ceEntrada{Prof. Dr. Fábio Arlindo Silva, Universidade Estadual Paulista (Unesp), Coordenadoria de Desenvolvimento Profissional e Práticas Pedagógicas da Unesp, São Paulo, Brasil}
-\ceEntrada{Prof. Dr. Henrique Tahan Novaes, Universidade Estadual Paulista (Unesp), Coordenadoria de Desenvolvimento Profissional e Práticas Pedagógicas da Unesp, São Paulo, Brasil}
-\ceEntrada{Prof. Dr. José Alexandre Matelli, Universidade Estadual Paulista (Unesp), Coordenadoria de Desenvolvimento Profissional e Práticas Pedagógicas da Unesp, São Paulo, Brasil}
-\ceEntrada{Prof. Dr. José Carlos de Oliveira, Universidade Estadual Paulista (Unesp), Faculdade de Ciências Humanas e Sociais, Câmpus de Franca, São Paulo, Brasil}
-\ceEntrada{Prof. Dr. Juan Felipe Córdoba-Restrepo, Universidad del Rosario, Bogotá, Colômbia}
+\ceSecao{\varPageConselhoEditorialMembrosLabel}
+\ceEntrada{\varPageConselhoEditorialMembroUmTexto}
+\ceEntrada{\varPageConselhoEditorialMembroDoisTexto}
+\ceEntrada{\varPageConselhoEditorialMembroTresTexto}
+\ceEntrada{\varPageConselhoEditorialMembroQuatroTexto}
+\ceEntrada{\varPageConselhoEditorialMembroCincoTexto}
+\ceEntrada{\varPageConselhoEditorialMembroSeisTexto}
+\ceEntrada{\varPageConselhoEditorialMembroSeteTexto}
+\ceEntrada{\varPageConselhoEditorialMembroOitoTexto}
 
 \end{conselhoeditorial}
