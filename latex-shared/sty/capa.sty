@@ -77,8 +77,21 @@
 % ---------------------------------------------------------------------------
 % \fazercapa -- desenha a pagina inteira
 % ---------------------------------------------------------------------------
+% NAO use \begin{titlepage} aqui. O ambiente titlepage do "book" faz
+% \setcounter{page}{1} DUAS vezes -- ao abrir e ao fechar (esta, quando o
+% documento e oneside, que e o nosso caso). Resultado: a capa e contada duas
+% vezes e todo folio do livro sai uma unidade abaixo da pagina fisica (o
+% sumario cai na pagina 7 e imprime 6). Como a capa ja pede
+% \thispagestyle{empty} por conta propria, o ambiente nao acrescentava nada
+% alem desse efeito colateral: \clearpage ... \clearpage basta, e e o mesmo
+% padrao das demais pre-textuais.
+%
+% O \begingroup/\endgroup e o que o titlepage dava de graca e ainda faz falta:
+% sem ele o \setstretch{1.0} abaixo VAZA para o resto do documento e o miolo
+% inteiro sai em entrelinha simples, em vez do 1,30 da Camada 3.
 \newcommand{\fazercapa}{%
-\begin{titlepage}%
+\clearpage
+\begingroup
 \thispagestyle{empty}%
 % A entrelinha folgada do miolo (\setstretch{1.30} na classe) tambem vale
 % dentro dos nos do TikZ e afastaria demais as linhas do titulo; na capa a
@@ -179,5 +192,6 @@
         at ($(base)+(16mm,26mm)$)
         {\capa@organizadores};
 \end{tikzpicture}%
-\end{titlepage}%
+\clearpage
+\endgroup
 }

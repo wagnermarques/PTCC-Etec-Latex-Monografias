@@ -63,8 +63,14 @@
 % ---------------------------------------------------------------------------
 % \fazerfolhaderosto -- desenha a pagina inteira
 % ---------------------------------------------------------------------------
+% O \begingroup/\endgroup nao e decorativo: sem ele o \setstretch{1.0} abaixo
+% VAZA para o resto do documento -- e, como esta pagina e desenhada antes do
+% miolo, o livro inteiro sairia em entrelinha simples, em vez do 1,30 da
+% Camada 3. As pre-textuais escritas como ambiente (\newenvironment) ja ganham
+% esse grupo de brinde; as escritas como \newcommand, nao.
 \newcommand{\fazerfolhaderosto}{%
 \clearpage
+\begingroup
 \thispagestyle{empty}%
 % Entrelinha cerrada no titulo (a classe usa \setstretch{1.30} no miolo, o que
 % afastaria demais as linhas aqui).
@@ -96,6 +102,7 @@
         {\rosto@logo{logo-cultura-academica}{14mm}{\parbox{45mm}{\centering CULTURA ACADEMICA\\Editora}}};
 \end{tikzpicture}%
 \clearpage
+\endgroup
 }
 
 % Folga entre a base do titulo e o subtitulo (na referencia o subtitulo fica

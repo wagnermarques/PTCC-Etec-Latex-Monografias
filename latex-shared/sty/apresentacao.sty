@@ -1,0 +1,67 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{apresentacao}[2026/08/04 Pagina de APRESENTACAO -- texto corrido + assinatura]
+
+% ---------------------------------------------------------------------------
+% APRESENTACAO (pagina 9 da edicao de referencia LIVRO24-EFD)
+%
+% E a primeira pagina de TEXTO CORRIDO do livro: ao contrario das paginas 1 a 6
+% (capa, folha de rosto, ficha etc.), ela nao e um desenho -- e uma pagina
+% normal do miolo. Por isso este pacote NAO redefine geometria, fonte nem
+% entrelinha: tudo isso ja vem da classe (Camadas 1 a 5 de livro.cls).
+%
+% O que ele acrescenta e so o que a classe nao tem:
+%   1. a abertura como capitulo sem numero, ja indo para o sumario;
+%   2. o bloco de assinatura centralizado no pe do texto.
+%
+% Na referencia a pagina traz o cabecalho corrente e o folio (nao e
+% \thispagestyle{empty} como as pre-textuais): quem cuida disso e a pagestyle
+% "plain" de livro.cls, que o \chapter* aplica sozinho.
+%
+% Uso (no main.tex do livro):
+%   \usepackage{../../latex-shared/sty/apresentacao}
+%   \input{frontmatter/07-apresentacao.tex}
+% ---------------------------------------------------------------------------
+
+\RequirePackage{setspace}
+\RequirePackage{needspace}   % \Needspace*: nao deixa a assinatura sozinha numa pagina
+
+% ---------------------------------------------------------------------------
+% Ambiente que abre a pagina
+%   #1 = titulo, acentuado, vindo do arquivo de conteudo (ex.: Apresentacao)
+%
+% O titulo e passado como argumento -- e nao fixado aqui -- para este .sty
+% seguir em ASCII puro, como os demais do repositorio: todo texto acentuado
+% mora nos .tex de frontmatter/.
+%
+% \chapter* (e nao \chapter) porque a pre-textual da referencia nao e numerada;
+% o \addcontentsline devolve a entrada ao sumario, que o * havia tirado.
+% A CAIXA ALTA e a centralizacao sao da Camada 4 da classe -- escreva o titulo
+% aqui em caixa normal.
+% ---------------------------------------------------------------------------
+\newenvironment{apresentacao}[1]{%
+    \chapter*{#1}%
+    \addcontentsline{toc}{chapter}{#1}%
+}{%
+    \par
+    \clearpage
+}
+
+% ---------------------------------------------------------------------------
+% Bloco de assinatura -- local/data e nomes, centralizados
+%   #1 = linhas separadas por \\ (ex.: cidade e data, depois um nome por linha)
+%
+% Na referencia vem colado ao fim do texto, separado por uma linha em branco,
+% sem recuo e sem espaco extra entre as linhas.
+%
+% O \Needspace* reserva as linhas do bloco: se nao couberem no que resta da
+% pagina, a assinatura inteira desce junto, em vez de o LaTeX partir o bloco e
+% deixar um nome sozinho na pagina seguinte. Sao 5 linhas (o vao de uma linha
+% mais quatro de texto, com folga) -- ajuste se a assinatura deste livro for
+% mais longa.
+% ---------------------------------------------------------------------------
+\newcommand{\apresAssinatura}[1]{%
+    \par
+    \Needspace*{5\baselineskip}%
+    \nopagebreak[4]\vspace{\baselineskip}\nopagebreak[4]%
+    {\centering\setlength{\parindent}{0pt}#1\par}%
+}

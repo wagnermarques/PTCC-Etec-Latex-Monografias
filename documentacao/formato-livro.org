@@ -169,8 +169,83 @@ provides ..."), identico ao que a classe ja produz.
   e afastaria demais as linhas do titulo.
 - *Pagina 2 em branco*: um =\newpage= sozinho nao a produz (o LaTeX
   descarta paginas vazias). E preciso o =\null= de =\paginaembranco=.
+- *Cada pre-textual tem de rodar dentro de um grupo*. As que sao
+  =\newenvironment= (conselho editorial, ficha, universidade) ganham o
+  grupo de brinde; as que sao =\newcommand= (=\fazercapa=,
+  =\fazerfolhaderosto=) nao ganham, e precisam de =\begingroup= /
+  =\endgroup= explicitos. Sem isso o =\setstretch{1.0}= que elas usam
+  *vaza para o resto do documento*: como sao desenhadas antes do miolo, o
+  livro inteiro sai em entrelinha simples em vez do 1,30 da Camada 3. Foi
+  o que aconteceu ate a correcao -- o sintoma era sutil (o texto so
+  parecia "denso demais" ao lado da referencia), e o diagnostico veio de
+  medir o passo de linha no PDF gerado: 13,55 pt, exatamente
+  =\baselineskip= sem esticamento, em vez dos ~17,6 pt esperados.
+- *Nada de =\begin{titlepage}= na capa*: o ambiente faz
+  =\setcounter{page}{1}= ao abrir E ao fechar (esta segunda vez quando o
+  documento e =oneside=, o nosso caso). A capa acabava contada duas vezes
+  e todo folio saia uma unidade abaixo da pagina fisica -- o sumario caia
+  na pagina 7 e imprimia 6. Como a capa ja pede =\thispagestyle{empty}=
+  sozinha, o ambiente nao acrescentava nada alem do efeito colateral:
+  =\clearpage= ... =\clearpage= dentro de um grupo basta.
+- *Nada de =\mainmatter= no =main.tex=*: ele tambem zera o folio, e na
+  referencia a numeracao corre continua do sumario ao primeiro capitulo.
+  A unica coisa util que ele faria -- ligar a numeracao dos capitulos --
+  ja e o estado padrao do =book=; so faria falta se houvesse um
+  =\frontmatter= antes, que nao ha.
 - *Sem =\maketitle==: quem faz o papel de pagina de titulo e a folha de
   rosto (pagina 3).
+
+* Pre-textual Corrido (apresentacao e prefacio)
+
+Depois do sumario a referencia traz duas pecas de *texto corrido*:
+APRESENTACAO (uma pagina) e PREFACIO (cinco paginas). Elas seguem a
+mesma regra das paginas 1 a 6 -- um pacote de estilo (a forma) e um
+=.tex= (o conteudo) --, mas sao de outra natureza: *nao sao desenhos*,
+sao paginas normais do miolo.
+
+| Peca         | Estilo (=latex-shared/sty/=) | Conteudo (=livros/<livro>/frontmatter/=) |
+|--------------+------------------------------+------------------------------------------|
+| Apresentacao | =apresentacao.sty=           | =07-apresentacao.tex=                    |
+| Prefacio     | =prefacio.sty=               | =08-prefacio.tex=                        |
+
+Por isso os dois pacotes *nao* redefinem geometria, fonte nem entrelinha:
+tudo isso ja vem das Camadas 1 a 5 da classe. Cada um acrescenta apenas o
+que a classe nao tem.
+
+** O que cada pacote acrescenta
+
+- Ambientes =apresentacao= e =prefacio=, ambos com o titulo como
+  argumento (=\begin{apresentacao}{Apresentação}=). O titulo vai por
+  argumento -- e nao fixo no =.sty= -- para os pacotes seguirem em *ASCII
+  puro*, como todos os outros do repositorio: texto acentuado so nos
+  =.tex= de =frontmatter/=.
+- Abertura com =\chapter*= (sem numero, como na referencia) mais
+  =\addcontentsline=, que devolve a entrada ao sumario. A CAIXA ALTA e a
+  centralizacao do titulo sao da Camada 4.
+- Cabecalho corrente e folio: vem de graca da pagestyle =plain= da
+  Camada 5, que o =\chapter*= aplica sozinho. Estas paginas *nao* usam
+  =\thispagestyle{empty}=, ao contrario das paginas 1 a 6.
+- Blocos de fecho: =\apresAssinatura= (centralizado) na apresentacao; e,
+  no prefacio, =\prefEpigrafe=, =\prefLocalData= (alinhado *a direita*) e
+  =\prefAssinatura= -- tres comandos separados para poderem ser omitidos
+  ou reordenados sem tocar nos outros.
+
+** Fecho: por que =needspace=
+
+Os blocos de fecho tem de sair juntos, na mesma pagina. Sem trava o LaTeX
+quebra no meio deles -- na primeira compilacao a epigrafe e o local/data
+ficaram em uma pagina e a assinatura, sozinha, na seguinte. Duas travas
+resolvem:
+
+- =\Needspace*{...}= (pacote =needspace=) no primeiro bloco: se o que
+  resta da pagina nao comporta o fecho inteiro, ele desce todo de uma vez.
+- =\nopagebreak[4]= antes de cada espaco vertical entre os blocos. E a
+  parte que costuma passar despercebida: uma *cola precedida de
+  penalidade nao e ponto de quebra valido*, entao o vao entre os blocos
+  deixa de ser quebravel.
+
+A reserva esta em 12 linhas no prefacio e 5 na apresentacao -- ajuste se
+o fecho do livro tiver mais linhas.
 
 * Como Regerar e Conferir
 
@@ -186,15 +261,32 @@ Para comparar com a referencia, renderize as paginas e inspecione
 * Pontos em Aberto / Proximos Passos
 
 - *Pre-textuais do modelo*: implementadas as paginas 1 a 6 (veja a secao
-  "Paginas Pre-textuais"). Em aberto:
+  "Paginas Pre-textuais") e, depois do sumario, a *apresentacao* e o
+  *prefacio* (veja "Pre-textual Corrido"). Em aberto:
   - os *logotipos* ainda entram como texto, por falta dos arquivos de
     imagem;
   - o conteudo transcrito e o do livro de REFERENCIA -- ficha CIP, ISBN,
-    CDD, conselho editorial e nomes da gestao precisam ser substituidos
-    pelos dados deste livro (a ficha tem de ser elaborada por
-    bibliotecario e o ISBN, solicitado a editora);
-  - a *4a capa* e as demais pre-textuais (dedicatoria, sumario,
-    apresentacao) nao foram tratadas.
+    CDD, conselho editorial, nomes da gestao e *tambem os textos da
+    apresentacao e do prefacio* precisam ser substituidos pelos dados
+    deste livro (a ficha tem de ser elaborada por bibliotecario e o ISBN,
+    solicitado a editora);
+  - a *4a capa* e a *dedicatoria* nao foram tratadas.
+- *Mancha um pouco baixa e entrelinha um pouco curta*: medindo a mesma
+  pagina de continuacao nos dois PDFs (=pdftotext -bbox=), sobra uma
+  diferenca sistematica em relacao a referencia:
+
+  | Grandeza                    | Referencia | Nosso    | Delta       |
+  |-----------------------------+------------+----------+-------------|
+  | Cabecalho (topo -> 1a linha)| 9,65 pt    | 18,30 pt | +8,7 pt     |
+  | 1a linha do corpo           | 46,84 pt   | 65,51 pt | +18,7 pt    |
+  | Passo de entrelinha         | 18,00 pt   | 17,61 pt | -0,39 pt    |
+
+  Ou seja, a mancha inteira comeca ~6,6 mm mais baixa e cada linha e
+  0,39 pt mais curta (o que acumula ~5 mm ao longo de uma pagina cheia).
+  Sao ajustes de Camada 1 (=top=, =headsep=) e Camada 3 (=\setstretch=,
+  que para dar os 18 pt exatos da tabela de medidas teria de ser ~1,328
+  em vez de 1,30). Mudam a paginacao do livro inteiro, entao ficaram para
+  uma decisao explicita.
 - *Peso dos titulos*: a referencia usa Lato *Black*; aqui usamos Lato em
   negrito. O peso Black pode ser selecionado via opcoes do pacote =lato=,
   se desejado.

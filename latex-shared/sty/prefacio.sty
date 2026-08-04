@@ -1,0 +1,97 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{prefacio}[2026/08/04 Pagina de PREFACIO -- texto corrido, epigrafe e assinatura]
+
+% ---------------------------------------------------------------------------
+% PREFACIO (paginas 10 a 14 da edicao de referencia LIVRO24-EFD)
+%
+% Mesma natureza da APRESENTACAO: pagina de texto corrido do miolo, e nao um
+% desenho. Este pacote tambem nao mexe em geometria, fonte nem entrelinha --
+% isso e da classe (Camadas 1 a 5 de livro.cls).
+%
+% Diferenca em relacao a apresentacao.sty: o prefacio da referencia NAO cabe em
+% uma pagina (sao cinco) e o fecho tem tres blocos distintos, nesta ordem:
+%   1. epigrafe centralizada (frase entre aspas + autoria entre parenteses);
+%   2. local e data ALINHADOS A DIREITA;
+%   3. nome e cargo de quem assina, centralizados.
+% Cada bloco tem seu comando, para poderem ser usados, omitidos ou reordenados
+% sem tocar nos outros.
+%
+% Uso (no main.tex do livro):
+%   \usepackage{../../latex-shared/sty/prefacio}
+%   \input{frontmatter/08-prefacio.tex}
+% ---------------------------------------------------------------------------
+
+\RequirePackage{setspace}
+\RequirePackage{needspace}   % \Needspace*: mantem o fecho inteiro em uma pagina
+
+% ---------------------------------------------------------------------------
+% Ambiente que abre a pagina
+%   #1 = titulo, acentuado, vindo do arquivo de conteudo (ex.: Prefacio)
+%
+% Como em apresentacao.sty: titulo por argumento (mantem este .sty em ASCII),
+% \chapter* para sair sem numero e \addcontentsline para voltar ao sumario.
+% As paginas seguintes do prefacio herdam a pagestyle "fancy" da classe, com o
+% mesmo cabecalho e folio -- como na referencia.
+% ---------------------------------------------------------------------------
+\newenvironment{prefacio}[1]{%
+    \chapter*{#1}%
+    \addcontentsline{toc}{chapter}{#1}%
+}{%
+    \par
+    \clearpage
+}
+
+% ---------------------------------------------------------------------------
+% Os tres blocos do fecho tem de sair JUNTOS, na mesma pagina -- na referencia
+% eles fecham o texto logo abaixo do ultimo paragrafo. Sem isso o LaTeX quebra
+% no meio deles (a epigrafe fica em uma pagina e a assinatura, sozinha, na
+% seguinte). Duas travas cuidam disso:
+%
+%   \prefFechoReserva  -- \Needspace* na abertura da epigrafe: se o que resta da
+%                         pagina nao comportar o fecho inteiro, ele desce todo
+%                         de uma vez para a proxima.
+%   \prefFechoJunto    -- \nopagebreak[4] (penalidade 10000) antes de cada
+%                         espaco vertical: cola um bloco no outro. Uma cola
+%                         precedida de penalidade nao e ponto de quebra valido,
+%                         entao o vao entre os blocos deixa de ser quebravel.
+%
+% A reserva sao 12 linhas: 3 vaos de 2 linhas + 5 linhas de texto, com folga.
+% Ajuste se o fecho deste livro tiver mais linhas.
+% ---------------------------------------------------------------------------
+\newcommand{\prefFechoReserva}{\Needspace*{12\baselineskip}}
+\newcommand{\prefFechoJunto}{\nopagebreak[4]\vspace{2\baselineskip}\nopagebreak[4]}
+
+% ---------------------------------------------------------------------------
+% Epigrafe de fecho -- frase e autoria, centralizadas
+%   #1 = a frase (as aspas fazem parte do texto, no arquivo de conteudo)
+%   #2 = a autoria
+%
+% Afastada do corpo por cerca de duas linhas, como na referencia. E o primeiro
+% bloco do fecho: e aqui que a reserva de espaco e pedida.
+% ---------------------------------------------------------------------------
+\newcommand{\prefEpigrafe}[2]{%
+    \par
+    \prefFechoReserva
+    \prefFechoJunto
+    {\centering\setlength{\parindent}{0pt}#1\par#2\par}%
+}
+
+% ---------------------------------------------------------------------------
+% Local e data -- alinhados a DIREITA (no prefacio da referencia nao sao
+% centralizados, ao contrario do que ocorre na apresentacao)
+% ---------------------------------------------------------------------------
+\newcommand{\prefLocalData}[1]{%
+    \par
+    \prefFechoJunto
+    {\raggedleft\setlength{\parindent}{0pt}#1\par}%
+}
+
+% ---------------------------------------------------------------------------
+% Assinatura -- nome e cargo, centralizados
+%   #1 = linhas separadas por \\
+% ---------------------------------------------------------------------------
+\newcommand{\prefAssinatura}[1]{%
+    \par
+    \prefFechoJunto
+    {\centering\setlength{\parindent}{0pt}#1\par}%
+}
