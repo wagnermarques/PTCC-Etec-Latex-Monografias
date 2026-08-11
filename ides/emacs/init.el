@@ -1,0 +1,546 @@
+;;; init.el --- Emacs config for this book project (LaTeX + BibTeX)
+;;
+;; Usage:
+;;   emacs -q -l /path/to/ides/emacs/init.el
+;;
+;; Or define a shell alias in your shell rc:
+;;   alias emacs-livros='emacs -q -l ~/path/to/ruasdoipirangaehistdobrasilcomtoninho/ides/emacs/init.el'
+
+
+;;; ---------------------------------------------------------------
+;; 0a. Native compiler — silence false-positive warnings
+;;     When packages are compiled to native code for the first time,
+;;     the async compiler processes each file in isolation and cannot
+;;     resolve cross-file forward references (e.g. modus-themes-theme,
+;;     pdf-view-goto-page, ebib--update-buffers).  These warnings do
+;;     not affect runtime behavior.  Setting this variable to 'silent
+;;     keeps native compilation active while suppressing the noise.
+;;; ---------------------------------------------------------------
+
+(setq native-comp-async-report-warnings-errors 'silent)
+
+
+;;; ---------------------------------------------------------------
+;; 0b. Package bootstrap (straight.el + use-package)
+;;     All packages land in a local .emacs-revinfor/ cache beside
+;;     this file, keeping the system Emacs config untouched.
+;;; ---------------------------------------------------------------
+
+(defconst revinfor/config-dir
+  (file-name-directory (or load-file-name buffer-file-name))
+  "Directory that contains this init.el.")
+
+(defconst revinfor/cache-dir
+  (expand-file-name ".emacs-revinfor/" revinfor/config-dir)
+  "Local package cache — keeps the system ~/.emacs.d clean.")
+
+;; Redirect all Emacs ephemeral files into the local cache
+(setq user-emacs-directory revinfor/cache-dir)
+(setq package-user-dir (expand-file-name "elpa/" revinfor/cache-dir))
+
+;; Bootstrap straight.el
+(defvar bootstrap-version)
+(let ((bootstrap-file
+       (expand-file-name "straight/repos/straight.el/bootstrap.el"
+                         revinfor/cache-dir))
+      (bootstrap-version 7))
+  (unless (file-exists-p bootstrap-file)
+    (with-current-buffer
+        (url-retrieve-synchronously
+         "https://raw.githubusercontent.com/radian-software/straight.el/develop/install.el"
+         'silent 'inhibit-cookies)
+      (goto-char (point-max))
+      (eval-print-last-sexp)))
+  (load bootstrap-file nil 'nomessage))
+
+(straight-use-package 'use-package)
+(setq straight-use-package-by-default t)
+(setq use-package-always-ensure t)
+
+
+;;; ---------------------------------------------------------------
+;; 1. Docker tool wrappers
+;;    bin/ contains docker-latexmk and docker-chktex, which proxy
+;;    the real binaries into the texlive container defined in the
+;;    Makefile.  No local TeX installation is required.
+;;; ---------------------------------------------------------------
+
+(let ((bin-dir (expand-file-name "bin/" revinfor/config-dir)))
+  (add-to-list 'exec-path bin-dir)
+  (setenv "PATH" (concat bin-dir ":" (getenv "PATH"))))
+
+
+;;; ---------------------------------------------------------------
+;; 2. Core UI / UX
+;;; ---------------------------------------------------------------
+
+(setq inhibit-startup-screen t
+      initial-scratch-message nil
+      ring-bell-function 'ignore)
+
+(menu-bar-mode   1)    ; on, to host the "Revinfor" build menu (section 16)
+(tool-bar-mode   -1)
+(scroll-bar-mode -1)
+(column-number-mode 1)
+(global-display-line-numbers-mode 1)
+(show-paren-mode 1)
+
+;; Sensible defaults
+(setq-default indent-tabs-mode nil
+              fill-column 80)
+(setq sentence-end-double-space nil
+      require-final-newline t)
+
+;; Keep backup and auto-save files out of the project tree
+(setq backup-directory-alist
+      `(("." . ,(expand-file-name "backups/" revinfor/cache-dir)))
+      auto-save-file-name-transforms
+      `((".*" ,(expand-file-name "auto-save/" revinfor/cache-dir) t)))
+
+;; Unlike backup-directory-alist, Emacs does not auto-create the
+;; auto-save directory, so it must be created explicitly here.
+(make-directory (expand-file-name "auto-save/" revinfor/cache-dir) t)
+
+
+;;; ---------------------------------------------------------------
+;; 3. Fonts — Nerd Fonts installed on Fedora
+;;    Tries a list of fonts commonly installed via ~/.local/share/fonts
+;;    (manually unpacked Nerd Fonts) or `dnf install jetbrains-mono-fonts`
+;;    etc., falling back to DejaVu Sans Mono, which ships with Fedora.
+;;; ---------------------------------------------------------------
+
+(defun revinfor/set-font ()
+  "Set the default and fixed-pitch face to the first available font."
+  (let ((font (seq-find (lambda (f) (member f (font-family-list)))
+                         '("JetBrainsMono Nerd Font Mono"
+                           "FiraCode Nerd Font Mono"
+                           "Hack Nerd Font Mono"
+                           "CaskaydiaCove Nerd Font Mono"
+                           "DejaVu Sans Mono"))))
+    (when font
+      (set-face-attribute 'default nil :family font :height 110)
+      (set-face-attribute 'fixed-pitch nil :family font :height 110))))
+
+(add-hook 'after-init-hook #'revinfor/set-font)
+
+
+;;; ---------------------------------------------------------------
+;; 4. Theme
+;;; ---------------------------------------------------------------
+
+(use-package modus-themes
+  :config
+  (modus-themes-load-theme 'modus-operandi))   ; light theme, easy on the eyes
+                                                ; swap for 'modus-vivendi for dark
+
+
+;;; ---------------------------------------------------------------
+;; 5. Completion framework (Vertico + Orderless + Marginalia)
+;;; ---------------------------------------------------------------
+
+(use-package vertico
+  :init (vertico-mode 1))
+
+(use-package orderless
+  :custom
+  (completion-styles '(orderless basic))
+  (completion-category-overrides '((file (styles basic partial-completion)))))
+
+(use-package marginalia
+  :init (marginalia-mode 1))
+
+
+;;; ---------------------------------------------------------------
+;; 5b. Revinfor build-flavor tables — shared between the AUCTeX
+;;     commands (section 6) and the pdf-tools completion hook
+;;     (section 7). Each flavor's docker-latexmk run gets its own
+;;     -jobname so the two builds don't overwrite the same main.pdf.
+;;; ---------------------------------------------------------------
+
+(defconst revinfor/flavor-image-alist
+  '(("texlive"  . "ruasdoipiranga-latex:latest")
+    ("overleaf" . "ruasdoipiranga-latex-overleaf:latest"))
+  "Maps each Makefile ENGINE to its Docker image name.")
+
+(defconst revinfor/flavor-tex-command-alist
+  '(("texlive"  . "docker-latexmk-texlive")
+    ("overleaf" . "docker-latexmk-overleaf"))
+  "Maps each Makefile ENGINE to its TeX-command-list entry name.")
+
+(defconst revinfor/flavor-pdf-alist
+  '(("texlive"  . "main.pdf")
+    ("overleaf" . "main-overleaf.pdf"))
+  "Maps each Makefile ENGINE to the PDF filename its build produces
+(see the docker-latexmk-* entries in section 6). These match
+`make build LIVRO=<livro>' / `make build LIVRO=<livro> overleaf' exactly,
+so a PDF built from Emacs and one built from the Makefile are the same
+file. AUCTeX's own `TeX-active-master' has no notion of a custom
+jobname — it always resolves to the plain master name — so this table
+is what the Revinfor build/view commands and the completion hook use
+instead.")
+
+(defvar revinfor/current-build-flavor nil
+  "Engine of the most recently started Revinfor docker-latexmk build.
+Read by the completion-message hook in section 7, since AUCTeX's own
+hook argument doesn't account for the custom jobname.")
+
+
+;;; ---------------------------------------------------------------
+;; 6. AUCTeX — LaTeX editing (all compilation via Docker)
+;;; ---------------------------------------------------------------
+
+;; :straight auctex installs the package; :package-name tex tells
+;; use-package to (require 'tex), where TeX-command-list is defined.
+;; Using (use-package auctex ...) would run :config before tex.el loads,
+;; leaving TeX-command-list void.
+(use-package tex
+  :straight auctex
+  :mode ("\\.tex\\'" . LaTeX-mode)
+  :hook
+  (LaTeX-mode . visual-line-mode)
+  (LaTeX-mode . flyspell-mode)
+  (LaTeX-mode . LaTeX-math-mode)
+  (LaTeX-mode . turn-on-reftex)
+  (LaTeX-mode . flymake-mode)     ; real-time syntax via docker-chktex
+  :custom
+  (TeX-auto-save t)
+  (TeX-parse-self t)
+  (TeX-save-query nil)
+  (TeX-source-correlate-mode t)
+  (TeX-source-correlate-method 'synctex)
+  (TeX-engine 'default)             ; 'default = pdflatex in modern AUCTeX
+  (TeX-chktex-program "docker-chktex")
+  :config
+  ;; Two TeX-command-list entries mirror the Makefile's ENGINE=texlive|overleaf
+  ;; choice (see section 1's docker-latexmk wrapper): both call the same
+  ;; script, but the overleaf one overrides LATEX_DOCKER_IMAGE so it runs
+  ;; against the Overleaf-compatible container instead. The texlive command
+  ;; needs no -jobname (latexmk already names its output after the master,
+  ;; main.tex -> main.pdf); the overleaf one sets -jobname=main-overleaf so
+  ;; it never overwrites the texlive build's main.pdf (see
+  ;; revinfor/flavor-pdf-alist, section 5b) -- this matches
+  ;; `make build LIVRO=<livro>' / `make build LIVRO=<livro> overleaf' exactly.
+  (add-to-list 'TeX-command-list
+               '("docker-latexmk-texlive"
+                 "docker-latexmk -pdf -interaction=nonstopmode %t"
+                 TeX-run-command nil t
+                 :help "Run latexmk inside the texlive Docker container"))
+  (add-to-list 'TeX-command-list
+               '("docker-latexmk-overleaf"
+                 "LATEX_DOCKER_IMAGE=ruasdoipiranga-latex-overleaf:latest docker-latexmk -pdf -interaction=nonstopmode -jobname=main-overleaf %t"
+                 TeX-run-command nil t
+                 :help "Run latexmk inside the Overleaf-compatible texlive Docker container"))
+  (setq TeX-command-default "docker-latexmk-texlive")
+  (setq-default TeX-master nil)   ; prompts once, then caches in .dir-locals
+
+  ;; "Revinfor" menu — one-click Build/View Final PDF entries per engine,
+  ;; so the docker-latexmk pipeline above doesn't require going through
+  ;; C-c C-c and selecting the command by name every time.
+  (defun revinfor/run-docker-latexmk (flavor)
+    "Kick off the docker-latexmk TeX-command for FLAVOR with a heads-up message.
+Each run starts a fresh container and can do several latexmk passes
+(pdflatex/bibtex), so AUCTeX's single \"Running...\" echo can otherwise
+read as a hang. `sit-for' holds this message on screen briefly so it
+isn't instantly overwritten by that echo."
+    (setq revinfor/current-build-flavor flavor)
+    (message "Revinfor: compiling via docker-latexmk (%s) → %s — a full build (container start + multiple latexmk passes) can take up to a minute; it is not stuck. Press C-c C-l to watch live output."
+             flavor (alist-get flavor revinfor/flavor-pdf-alist nil nil #'string=))
+    (sit-for 1.5)
+    (TeX-command (alist-get flavor revinfor/flavor-tex-command-alist nil nil #'string=)
+                 #'TeX-master-file (if TeX-save-query 0 1)))
+
+  (defun revinfor/build-pdf (flavor)
+    "Compile the current book's master file via docker-latexmk.
+FLAVOR is \"texlive\" or \"overleaf\" (see the Makefile's ENGINE). Builds
+that engine's Docker image first if it isn't present locally yet."
+    (let ((image (alist-get flavor revinfor/flavor-image-alist nil nil #'string=)))
+      (if (zerop (call-process "docker" nil nil nil "image" "inspect" image))
+          (revinfor/run-docker-latexmk flavor)
+        (let* ((tex-buffer (current-buffer))
+               (default-directory (expand-file-name "../../" revinfor/config-dir))
+               (buf (get-buffer-create (format "*Revinfor Docker Build (%s)*" flavor))))
+          (message "Revinfor: %s image not found — building it now (first run, a few minutes)..." image)
+          (pop-to-buffer buf)
+          (make-process
+           :name (format "revinfor-docker-build-%s" flavor)
+           :buffer buf
+           :command (if (string= flavor "overleaf")
+                        (list "make" "docker-build" "overleaf")
+                      (list "make" "docker-build"))
+           :sentinel
+           (lambda (proc _event)
+             (when (memq (process-status proc) '(exit signal))
+               (if (zerop (process-exit-status proc))
+                   (if (buffer-live-p tex-buffer)
+                       (with-current-buffer tex-buffer
+                         (message "Revinfor: Docker image built — starting PDF build.")
+                         (revinfor/run-docker-latexmk flavor))
+                     (message "Revinfor: Docker image built — re-run Build Final PDF."))
+                 (message "Revinfor: docker-build failed — see %s buffer" (buffer-name buf))))))))))
+
+  (defun revinfor/build-pdf-texlive ()
+    "Build the final PDF using the texlive engine Docker image."
+    (interactive)
+    (revinfor/build-pdf "texlive"))
+
+  (defun revinfor/build-pdf-overleaf ()
+    "Build the final PDF using the Overleaf-compatible engine Docker image."
+    (interactive)
+    (revinfor/build-pdf "overleaf"))
+
+  (defun revinfor/view-pdf (flavor)
+    "Open FLAVOR's built PDF for the current book in pdf-view-mode.
+Bypasses AUCTeX's own C-c C-v / TeX-view, which always looks for the
+plain master name and would never find the overleaf build's
+jobname'd main-overleaf.pdf."
+    (let* ((pdf-name (alist-get flavor revinfor/flavor-pdf-alist nil nil #'string=))
+           (pdf-file (expand-file-name pdf-name (TeX-master-directory))))
+      (if (file-exists-p pdf-file)
+          (find-file-other-window pdf-file)
+        (user-error "Revinfor: %s not found yet — build it first" pdf-name))))
+
+  (defun revinfor/view-pdf-texlive ()
+    "View the current book's texlive engine PDF."
+    (interactive)
+    (revinfor/view-pdf "texlive"))
+
+  (defun revinfor/view-pdf-overleaf ()
+    "View the current book's Overleaf engine PDF."
+    (interactive)
+    (revinfor/view-pdf "overleaf"))
+
+  ;; LaTeX-mode-map lives in latex.el, not tex.el, and AUCTeX only
+  ;; loads latex.el when a .tex file is actually opened — so defining
+  ;; the menu here directly would fail with a void-variable error.
+  (with-eval-after-load 'latex
+    (easy-menu-define revinfor/latex-menu LaTeX-mode-map "Revinfor build commands."
+      '("Revinfor"
+        ["Build Final PDF (texlive)" revinfor/build-pdf-texlive t]
+        ["View PDF (texlive)" revinfor/view-pdf-texlive t]
+        "--"
+        ["Build Final PDF (Overleaf)" revinfor/build-pdf-overleaf t]
+        ["View PDF (Overleaf)" revinfor/view-pdf-overleaf t]))))
+
+
+;;; ---------------------------------------------------------------
+;; 7. PDF viewer — pdf-tools (in-Emacs viewer with SyncTeX support)
+;;; ---------------------------------------------------------------
+
+(use-package pdf-tools
+  :magic ("%PDF" . pdf-view-mode)
+  :config
+  (pdf-tools-install :no-query)
+  (setq pdf-view-display-size 'fit-width)
+  ;; Wire SyncTeX: C-c C-v in LaTeX-mode jumps to the matching PDF spot
+  (setq TeX-view-program-selection '((output-pdf "PDF Tools")))
+  (setq TeX-view-program-list
+        '(("PDF Tools" TeX-pdf-tools-sync-view)))
+  ;; Bookends the "not stuck" message from revinfor/run-docker-latexmk
+  ;; (section 6) with a clear end-of-build signal, and reverts an
+  ;; already-open pdf-view buffer on the just-built flavor's PDF.
+  ;; AUCTeX's stock TeX-revert-document-buffer isn't used here: its
+  ;; hook argument is `TeX-active-master', which stays the plain
+  ;; master name and never resolves to a -jobname'd main-<flavor>.pdf
+  ;; (see revinfor/flavor-pdf-alist, section 5b), so it would always
+  ;; look for a main.pdf buffer that these builds never produce.
+  (add-hook 'TeX-after-compilation-finished-functions
+            (lambda (_file)
+              (let* ((flavor revinfor/current-build-flavor)
+                     (pdf-name (and flavor (alist-get flavor revinfor/flavor-pdf-alist
+                                                       nil nil #'string=))))
+                (when pdf-name
+                  (let* ((pdf-file (expand-file-name pdf-name (TeX-master-directory)))
+                         (buf (get-file-buffer pdf-file)))
+                    (when buf (with-current-buffer buf (revert-buffer t t t)))))
+                (message "Revinfor: PDF build finished (%s)."
+                         (or pdf-name (file-name-nondirectory _file)))))))
+
+
+;;; ---------------------------------------------------------------
+;; 8. BibTeX / ebib — bibliography manager
+;;    ebib is the closest Linux equivalent to BibDesk.
+;;; ---------------------------------------------------------------
+
+(use-package ebib
+  :bind
+  ("C-c e" . ebib)               ; open ebib from anywhere
+  :custom
+  ;; Point ebib at every book's references.bib (livros/<livro>/references.bib).
+  ;; Discovered by wildcard so a new book under livros/ is picked up on the
+  ;; next Emacs start without editing this file.
+  (ebib-bib-search-dirs
+   (list (expand-file-name "../../livros/" revinfor/config-dir)))
+  (ebib-preload-bib-files
+   (file-expand-wildcards
+    (expand-file-name "../../livros/*/references.bib" revinfor/config-dir)))
+  (ebib-index-default-sort '("Author" . ascend))
+  (ebib-use-timestamp t))
+
+
+;;; ---------------------------------------------------------------
+;; 9. RefTeX — cross-references, citations, labels
+;;    Works alongside AUCTeX.
+;;; ---------------------------------------------------------------
+
+(use-package reftex
+  :straight nil                  ; built into Emacs
+  :after tex
+  :custom
+  (reftex-plug-into-AUCTeX t)
+  ;; latex-shared/cls/livro.cls loads the plain `cite' package (see its
+  ;; \RequirePackage{cite}), which only provides \cite{} -- not the extra
+  ;; natbib/abntex2-style commands (\citeonline, \citeauthor, \citeyear...).
+  ;; So reftex-cite-format is left at its built-in default, which offers
+  ;; \cite{%l} and a couple of generic \cite variants that work with any
+  ;; package.
+  (reftex-bibliography-commands '("bibliography" "nobibliography" "addbibresource")))
+
+
+;;; ---------------------------------------------------------------
+;; 10. Flyspell — spell checking (Brazilian Portuguese)
+;;    hunspell is the only tool that still needs a local install;
+;;    it checks natural language, not LaTeX, so Docker is not useful here.
+;;    Install: sudo dnf install hunspell hunspell-pt-BR
+;;; ---------------------------------------------------------------
+
+(use-package flyspell
+  :straight nil
+  :hook (LaTeX-mode . flyspell-mode)
+  :custom
+  (ispell-program-name "hunspell")
+  (ispell-dictionary "pt_BR")   ; hunspell-pt-BR on Fedora registers as "pt_BR"
+                                 ; switch with M-x ispell-change-dictionary
+  :config
+  ;; Flyspell only marks a word when point moves onto it (its checking is
+  ;; driven by post-command-hook, not a scan of the whole buffer) — text
+  ;; already on disk stays unmarked until you happen to visit each word.
+  ;; Force a full check right when the mode turns on so every misspelling
+  ;; is already visible while just scrolling, without touching point.
+  (add-hook 'flyspell-mode-hook
+            (lambda ()
+              (when flyspell-mode
+                (flyspell-buffer)))))
+
+
+;;; ---------------------------------------------------------------
+;; 11. Org-mode tweaks (for README.org / PROJECT_ANALYSIS.org)
+;;; ---------------------------------------------------------------
+
+(use-package org
+  :straight nil
+  :mode ("\\.org\\'" . org-mode)
+  :custom
+  (org-startup-folded 'content)
+  (org-hide-leading-stars t)
+  (org-src-fontify-natively t)
+  (org-src-tab-acts-natively t))
+
+
+;;; ---------------------------------------------------------------
+;; 12. Project navigation — project.el pointing at the repo root
+;;; ---------------------------------------------------------------
+
+(use-package project
+  :straight nil
+  :config
+  ;; Register the repo root directly as a Git project.
+  ;; project-remember-projects-under searches *inside* a directory for
+  ;; sub-projects and won't register the directory itself.
+  (let ((root (expand-file-name "../../" revinfor/config-dir)))
+    (when (file-directory-p (expand-file-name ".git" root))
+      (project-remember-project `(vc Git ,root)))))
+
+
+;;; ---------------------------------------------------------------
+;; 13. Magit — Git porcelain
+;;; ---------------------------------------------------------------
+
+(use-package magit
+  :bind
+  ("C-x g" . magit-status))
+
+
+;;; ---------------------------------------------------------------
+;; 14. Treemacs — file/directory sidebar
+;;; ---------------------------------------------------------------
+
+(use-package treemacs
+  :bind
+  (("<f8>"    . treemacs-select-window)  ; C-c C-o was requested, but AUCTeX
+                                          ; (TeX-fold prefix) and org-mode
+                                          ; (org-open-at-point) already claim
+                                          ; it in .tex/.org buffers, so it
+                                          ; would silently do nothing there.
+   ("M-0"     . treemacs-select-window)
+   ("C-x t t" . treemacs)
+   ("C-x t d" . treemacs-select-directory)
+   ("C-x t B" . treemacs-bookmark)
+   ("C-x t C-t" . treemacs-find-file)
+   ("C-x t M-t" . treemacs-find-tag))
+  :custom
+  (treemacs-width 35)
+  (treemacs-is-never-other-window t)
+  (treemacs-sorting 'alphabetic-case-insensitive-asc)
+  :config
+  (treemacs-follow-mode t)
+  (treemacs-filewatch-mode t)
+  (treemacs-fringe-indicator-mode 'always)
+  (treemacs-git-mode 'deferred))
+
+(use-package treemacs-nerd-icons
+  :after treemacs
+  :config
+  (treemacs-load-theme "nerd-icons"))
+
+;; Open treemacs automatically at startup, pointed at the repo root.
+;; `treemacs-add-and-display-current-project-exclusively' resolves the
+;; project via project.el (registered in section 12) without ever
+;; prompting — unlike plain `treemacs', which asks for a root path
+;; interactively the first time the workspace is empty.
+;; default-directory at launch is the invoking shell's cwd, not the repo,
+;; so it's bound locally just for this call.
+(add-hook 'emacs-startup-hook
+          (lambda ()
+            (let ((default-directory (expand-file-name "../../" revinfor/config-dir)))
+              (treemacs-add-and-display-current-project-exclusively))))
+
+
+;;; ---------------------------------------------------------------
+;; 15. Useful keybindings summary
+;;
+;;  LaTeX editing (LaTeX-mode):
+;;    Revinfor menu — Build/View Final PDF (texlive) / (Overleaf), no prompt
+;;                    outputs: main.pdf / main-overleaf.pdf (same names the
+;;                    Makefile's `make build LIVRO=<livro>' produces)
+;;    C-c C-c       — compile via docker-latexmk (pick texlive/overleaf; default: texlive)
+;;    C-c C-v       — open/sync the PDF (works for the texlive build, since it
+;;                    produces the plain master name main.pdf; for the
+;;                    Overleaf build's jobname'd main-overleaf.pdf, use the
+;;                    Revinfor menu's View PDF (Overleaf) item instead).
+;;    C-c C-e       — insert environment
+;;    C-c C-s       — insert section
+;;    C-c [         — insert \cite via RefTeX
+;;    C-c (         — insert \label via RefTeX
+;;    C-c )         — insert \ref   via RefTeX
+;;    C-c e         — open ebib bibliography manager
+;;    (flymake)     — docker-chktex runs automatically; errors shown inline
+;;
+;;  PDF viewer (pdf-view-mode):
+;;    C-c C-g       — SyncTeX backward search (jump to .tex source)
+;;    n / p         — next / previous page
+;;    + / -         — zoom in / out
+;;    s w           — fit to window width
+;;
+;;  Treemacs (file/directory sidebar, opens automatically at startup):
+;;    <f8> / M-0    — jump to the treemacs window
+;;    C-x t t       — open/close treemacs
+;;    C-x t d       — open treemacs for a chosen directory
+;;    C-x t B       — treemacs bookmark
+;;    C-x t C-t     — find current file in treemacs
+;;
+;;  Magit (Git porcelain):
+;;    C-x g         — open magit-status
+;;; ---------------------------------------------------------------
+
+(provide 'init)
+;;; init.el ends here

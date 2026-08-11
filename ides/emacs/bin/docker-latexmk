@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# docker-latexmk — proxy latexmk to the project's texlive container.
+#
+# AUCTeX calls this from the book directory (e.g. livros/<nome-do-livro>/).
+# We mount the repo root so the container can resolve ../../latex-shared/ paths.
+#
+# LATEX_DOCKER_IMAGE selects which engine image to use (see the Makefile's
+# ENGINE=texlive|overleaf), defaulting to the texlive image for plain `C-c C-c`.
+
+set -euo pipefail
+
+IMAGE="${LATEX_DOCKER_IMAGE:-ruasdoipiranga-latex:latest}"
+PROJECT_ROOT="$(git rev-parse --show-toplevel)"
+CWD_REL="$(realpath --relative-to="$PROJECT_ROOT" "$(pwd)")"
+
+exec docker run --rm \
+  -v "${PROJECT_ROOT}:/workdir" \
+  -w "/workdir/${CWD_REL}" \
+  "${IMAGE}" \
+  latexmk "$@"

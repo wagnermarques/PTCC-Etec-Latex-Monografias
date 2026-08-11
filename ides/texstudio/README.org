@@ -1,0 +1,247 @@
+#+TITLE: Tutorial: Editando o livro com TeXstudio
+#+AUTHOR: Wagner Marques & Claude
+#+DATE: 2026-08-08
+#+LANGUAGE: pt-BR
+#+OPTIONS: toc:t num:t
+
+* Visão Geral
+
+O [[https://www.texstudio.org/][TeXstudio]] é um editor LaTeX dedicado (Linux, Windows e macOS), com
+visualizador de PDF integrado e SyncTeX. Por padrão ele compila com um
+=pdflatex=/=latexmk= instalado localmente -- este tutorial mostra como
+apontar o botão *Build & View* do TeXstudio para o mesmo container Docker
+que o =Makefile= da raiz usa, reaproveitando o script já existente em
+=ides/emacs/bin/docker-latexmk= (ele é genérico -- não depende de Emacs,
+só de =git= e =docker= -- por isso pode ser usado por qualquer editor).
+
+Assim como nos outros IDEs deste repositório, não é necessário instalar
+TeX Live localmente.
+
+* Pré-requisitos
+
+** Linux
+
+- TeXstudio (pacote da distro, ex. =sudo dnf install texstudio= /
+  =sudo apt install texstudio=, ou o AppImage oficial).
+- Docker instalado e em execução (=docker info=).
+- =git=.
+
+** Windows
+
+O Docker Desktop para Windows exige e instala o *WSL2* como backend. Dado
+isso, o caminho mais confiável é rodar o TeXstudio *dentro* do WSL2.
+
+*** Caminho A (recomendado): TeXstudio dentro do WSL2 (WSLg)
+
+No Windows 11 (e versões recentes do Windows 10 com suporte a WSLg),
+aplicativos gráficos Linux instalados dentro do WSL abrem como janelas
+normais do Windows, sem precisar de um servidor X separado.
+
+1. Instale o WSL2 com uma distro:
+   #+begin_src powershell
+   wsl --install -d Ubuntu
+   #+end_src
+2. Instale o [[https://www.docker.com/products/docker-desktop/][Docker Desktop]] e habilite a integração WSL com a distro
+   Ubuntu (Settings > Resources > WSL Integration).
+3. Abra um terminal Ubuntu (WSL) e instale o TeXstudio e o git:
+   #+begin_src bash
+   sudo apt update
+   sudo apt install texstudio git
+   #+end_src
+4. Clone o repositório dentro do sistema de arquivos do WSL (ex.
+   =~/projetos/ruasdoipirangaehistdobrasilcomtoninho=), não em
+   =/mnt/c/...=.
+5. Abra o TeXstudio a partir do terminal WSL:
+   #+begin_src bash
+   texstudio livros/ruas-do-ipiranga-e-historia-do-brasil/main.tex
+   #+end_src
+   A janela do TeXstudio aparece normalmente na sua área de trabalho do
+   Windows (via WSLg). A partir daqui, siga a seção 2 em diante
+   normalmente -- os comandos usam o mesmo script bash do Linux.
+
+*** Caminho B (Windows nativo, sem WSL)
+
+O script =ides/emacs/bin/docker-latexmk= é um script bash
+(`#!/usr/bin/env bash`), que o Windows não sabe executar diretamente (o
+shebang é um recurso do kernel Unix). No TeXstudio nativo do Windows, use
+um comando Docker direto em vez do script:
+
+1. Instale o [[https://www.docker.com/products/docker-desktop/][Docker Desktop]] para Windows.
+2. Instale o [[https://www.texstudio.org/][TeXstudio]] para Windows (instalador oficial).
+3. Construa a imagem uma vez, em um terminal PowerShell na raiz do
+   repositório clonado:
+   #+begin_src powershell
+   docker build -t ruasdoipiranga-latex:latest -f containers/Dockerfile .
+   #+end_src
+4. Configure o comando de build do TeXstudio (seção 3) usando o comando
+   Docker direto da seção "Windows nativo" em vez do script bash --
+   veja o bloco alternativo na seção 3.
+
+Esse caminho exige editar manualmente o caminho do repositório dentro da
+configuração do TeXstudio (ela é local à sua máquina, não é versionada no
+Git) -- prefira o *Caminho A* se puder.
+
+* 1. Abrindo o Livro no TeXstudio
+
+O TeXstudio não navega a estrutura de pastas do repositório como o VS
+Code ou o Emacs -- abra diretamente o arquivo mestre do livro que você
+quer editar:
+
+#+begin_example
+File > Open... > livros/<nome-do-livro>/main.tex
+#+end_example
+
+Por exemplo:
+=livros/ruas-do-ipiranga-e-historia-do-brasil/main.tex=.
+
+Os capítulos ficam em =livros/<nome-do-livro>/chapters/= e são incluídos
+no =main.tex= via =\input{chapters/...}=; abra-os pelo mesmo diálogo
+=File > Open...= quando precisar editá-los. Para compilar a partir de um
+arquivo de capítulo aberto (em vez do =main.tex=), use
+=Edit > Set as Master Document= com o =main.tex= aberto na aba ativa uma
+vez, ou clique com o botão direito no =main.tex= na aba e escolha
+=Define current document as 'Master Document'=; assim o TeXstudio sabe
+compilar o livro inteiro mesmo com um capítulo em foco.
+
+* 2. Editando o Conteúdo
+
+Abrindo qualquer arquivo =.tex=, o TeXstudio já ativa realce de sintaxe,
+autocompletar de comandos LaTeX e o painel de *Estrutura* (menu
+=View > Structure=), que lista seções/subseções do livro para navegação
+rápida.
+
+* 3. Configurando o Build via Docker
+
+Por padrão o TeXstudio chama um =pdflatex=/=latexmk= local, que não
+existe neste projeto (tudo roda em Docker). É preciso apontar o comando
+de compilação do TeXstudio para o script wrapper.
+
+** Linux / WSL (Caminho A)
+
+1. Vá em =Options > Configure TeXstudio... > Commands=.
+2. Encontre o campo *PdfLaTeX* (comando padrão algo como
+   =pdflatex -synctex=1 -interaction=nonstopmode %.tex=).
+3. Substitua pelo caminho completo do script deste repositório, seguido
+   dos mesmos argumentos que o =Makefile= usa:
+   #+begin_src text
+   /caminho/completo/para/ruasdoipirangaehistdobrasilcomtoninho/ides/emacs/bin/docker-latexmk -pdf -interaction=nonstopmode main.tex
+   #+end_src
+   (Ajuste =/caminho/completo/para/...= para onde você clonou o
+   repositório. O script já resolve sozinho a raiz do projeto via
+   =git rev-parse=, então =main.tex= aqui é literal -- o TeXstudio já
+   roda o comando na pasta do documento aberto por padrão.)
+4. Vá em =Options > Configure TeXstudio... > Build= e confirme que
+   *Default Compiler* está definido como *PdfLaTeX* (compilador único --
+   =latexmk=, dentro do script, já cuida sozinho das múltiplas passadas e
+   do BibTeX, então não é preciso configurar uma cadeia
+   PdfLaTeX+BibTeX+PdfLaTeX à parte).
+5. Confirme com *OK*.
+
+** Windows nativo (Caminho B)
+
+No mesmo campo *PdfLaTeX* (passo 2 acima), use um comando Docker direto
+em vez do script (troque o caminho pelo local onde você clonou o
+repositório):
+
+#+begin_src text
+docker run --rm -v "C:\Usuarios\voce\caminho\para\ruasdoipirangaehistdobrasilcomtoninho:/workdir" -w "/workdir/livros/ruas-do-ipiranga-e-historia-do-brasil" ruasdoipiranga-latex:latest latexmk -pdf -interaction=nonstopmode main.tex
+#+end_src
+
+Note que esse comando fixa tanto o caminho do repositório quanto a pasta
+do livro (=livros/ruas-do-ipiranga-e-historia-do-brasil=) -- se você
+trocar de livro, edite esse campo de novo apontando para a nova pasta.
+Essa é a principal limitação do Caminho B; o Caminho A não tem esse
+problema porque o script resolve tudo sozinho.
+
+** Verificação de sintaxe com ChkTeX (opcional)
+
+O TeXstudio já tem um verificador de sintaxe embutido (sublinha
+problemas comuns automaticamente, sem configuração). Se preferir usar o
+mesmo =chktex= dos outros editores deste projeto (via
+=ides/emacs/bin/docker-chktex=), configure em
+=Options > Configure TeXstudio... > Build=, campo *ChkTeX*, apontando
+para o script da mesma forma que o passo 3 (Linux/WSL) ou um
+=docker run ... chktex= direto (Windows nativo).
+
+* 4. Compilando e Visualizando o PDF
+
+1. Com =main.tex= aberto (ou definido como Master Document), pressione
+   =F5= (ou clique na seta verde *Build & View*).
+2. Na primeira vez, se a imagem Docker ainda não existir localmente, o
+   comando falha com algo como =Unable to find image ... locally=.
+   Construa a imagem uma vez, pelo terminal, antes de tentar de novo:
+   #+begin_src bash
+   make docker-build            # Linux/WSL, na raiz do repositório
+   #+end_src
+   (No Windows nativo, use o =docker build= do passo 3 do Caminho B.)
+3. Depois de compilar, o painel de PDF interno do TeXstudio abre/atualiza
+   sozinho ao lado do código, mostrando =main.pdf= (ou o PDF gerado pelo
+   comando configurado).
+
+** SyncTeX
+
+O TeX Live já gera os arquivos =.synctex.gz= por padrão. Com o PDF aberto
+no painel interno do TeXstudio:
+
+- =Ctrl+clique= em um trecho do =.tex= pula para o ponto correspondente
+  no PDF.
+- =Ctrl+clique= no PDF volta o cursor para a linha correspondente no
+  =.tex=.
+
+** Log de compilação
+
+O painel inferior (=View > Show Log and Messages=, ou automático se
+houver erro) mostra a saída do =latexmk= dentro do container, com os
+mesmos erros/avisos que apareceriam rodando =make build= pelo terminal.
+Clique duas vezes numa linha de erro para pular até ela no código.
+
+* 5. Compartilhando com o Overleaf
+
+Para compilar com a imagem espelho do Overleaf em vez da padrão, troque
+=ruasdoipiranga-latex:latest= (Windows nativo) ou nada (Linux/WSL, já é
+automático via o script) -- veja o passo a passo completo em
+[[file:../overleaf/README.org][ides/overleaf/README.org]] e em
+[[file:../../documentacao/index.org][documentacao/index.org]] (seção "Atenção ao compartilhar para o
+Overleaf").
+
+* 6. Adicionando um Novo Livro
+
+1. Crie a pasta do novo livro em =livros/<nome-do-novo-livro>/=, copiando
+   a estrutura de =livros/ruas-do-ipiranga-e-historia-do-brasil/= (veja
+   [[file:../../documentacao/index.org][documentacao/index.org]] para o passo a passo completo).
+2. Abra o novo =main.tex= no TeXstudio (seção 1).
+3. No Linux/WSL (Caminho A), o comando configurado na seção 3 já funciona
+   sem alterações -- ele descobre o livro pela pasta do documento aberto.
+4. No Windows nativo (Caminho B), edite o campo *PdfLaTeX* trocando o
+   nome da pasta do livro no =-w "/workdir/livros/..."=.
+
+* 7. Atalhos Úteis
+
+| Atalho  | Ação                                    |
+|---------+------------------------------------------|
+| =F5=    | Build & View (compilar e abrir/atualizar o PDF) |
+| =F1=    | Ajuda contextual do comando sob o cursor  |
+| =Ctrl+Espaço= | Autocompletar comandos LaTeX        |
+| =Ctrl+clique= (no PDF ou no =.tex=) | SyncTeX nos dois sentidos |
+| =Ctrl+F= | Buscar no documento atual                |
+| =Ctrl+Shift+F= | Buscar em todos os arquivos abertos |
+
+* 8. Solução de Problemas
+
+** "Unable to find image 'ruasdoipiranga-latex:latest' locally"
+
+A imagem Docker ainda não foi construída -- veja a seção 4, passo 2.
+
+** O botão Build & View não faz nada / erro "program not found"
+
+Confira se o caminho configurado em =Options > Configure TeXstudio... >
+Commands > PdfLaTeX= (seção 3) está correto e, no Linux/WSL, se o script
+=ides/emacs/bin/docker-latexmk= tem permissão de execução
+(=chmod +x ides/emacs/bin/docker-latexmk=, normalmente já vem assim do
+Git).
+
+** No Windows nativo, mudei de livro e o build continua compilando o antigo
+
+Esperado no *Caminho B* -- o caminho da pasta do livro está fixo no
+comando configurado (seção 3). Edite o campo novamente, ou migre para o
+*Caminho A* (WSL2), que resolve isso automaticamente.

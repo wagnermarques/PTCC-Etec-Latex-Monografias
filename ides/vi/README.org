@@ -1,0 +1,320 @@
+#+TITLE: Tutorial: Editando o livro com Vim / Neovim
+#+AUTHOR: Wagner Marques & Claude
+#+DATE: 2026-08-08
+#+LANGUAGE: pt-BR
+#+OPTIONS: toc:t num:t
+
+* Visão Geral
+
+Este tutorial explica como editar os livros deste repositório (pasta
+=livros/<nome-do-livro>/=) usando Vim ou Neovim com o plugin
+[[https://github.com/lervag/vimtex][vimtex]] (edição, navegação e visualização de PDF com SyncTeX). A
+compilação em si é feita pelo terminal com o =Makefile= da raiz -- exatamente
+como nos tutoriais de VS Code e TeXstudio deste repositório -- porque tudo
+roda dentro de containers Docker, e não há TeX Live instalado localmente.
+
+Há também uma seção opcional (6) para quem quiser compilar com um atalho
+de dentro do próprio Vim, sem abrir um terminal separado.
+
+* Pré-requisitos
+
+** Linux
+
+- Vim >= 8 ou Neovim >= 0.8.
+- Docker instalado e em execução (=docker info=).
+- =git=, =curl= (para instalar o gerenciador de plugins).
+- Um visualizador de PDF com suporte a SyncTeX -- recomendado:
+  [[https://pwmt.org/projects/zathura/][zathura]] (=sudo dnf install zathura zathura-pdf-mupdf= ou
+  =sudo apt install zathura=).
+
+** Windows
+
+O Docker Desktop para Windows exige e instala o *WSL2* como backend. Dado
+isso, o caminho mais simples é rodar o Vim/Neovim *dentro* do WSL2.
+
+*** Caminho A (recomendado): Vim/Neovim dentro do WSL2
+
+1. Instale o WSL2 com uma distro:
+   #+begin_src powershell
+   wsl --install -d Ubuntu
+   #+end_src
+2. Instale o [[https://www.docker.com/products/docker-desktop/][Docker Desktop]] e habilite a integração WSL com a distro
+   Ubuntu (Settings > Resources > WSL Integration).
+3. Dentro do terminal Ubuntu (WSL):
+   #+begin_src bash
+   sudo apt update
+   sudo apt install neovim git curl zathura zathura-pdf-mupdf make
+   #+end_src
+4. Clone o repositório dentro do sistema de arquivos do WSL (ex.
+   =~/projetos/ruasdoipirangaehistdobrasilcomtoninho=), não em
+   =/mnt/c/...=.
+5. A partir daqui, siga o tutorial normalmente -- todos os comandos são
+   idênticos ao Linux.
+
+(Se sua distro tiver suporte a WSLg -- Windows 11 e versões recentes do
+Windows 10 --, o =zathura= abre como uma janela normal do Windows, sem
+precisar de servidor X separado.)
+
+*** Caminho B (avançado): Vim/Neovim nativo do Windows
+
+O script =ides/emacs/bin/docker-latexmk= é um script bash e o Windows não
+executa shebang (`#!/usr/bin/env bash`) nativamente, então a seção 6
+(build de dentro do Vim) não funciona sem adaptação. Ainda assim, dá para
+editar e compilar:
+
+1. Instale o [[https://www.docker.com/products/docker-desktop/][Docker Desktop]] e o [[https://neovim.io/][Neovim]] (ou Vim) para Windows.
+2. Instale o visualizador [[https://www.sumatrapdfreader.org/][SumatraPDF]] -- é o visualizador com suporte a
+   SyncTeX mais usado no Windows, e o vimtex já tem um backend pronto
+   para ele (=g:vimtex_view_method = 'sumatrapdf'=).
+3. Compile sempre pelo terminal (PowerShell), com o comando Docker direto
+   descrito na seção 4 ("Windows nativo, sem WSL/make") -- não use a
+   seção 6 (build de dentro do Vim) neste caminho.
+
+Prefira o *Caminho A* se tiver qualquer problema.
+
+* 1. Instalando o Gerenciador de Plugins e o vimtex
+
+Este tutorial usa o [[https://github.com/junegunn/vim-plug][vim-plug]] (leve, um único arquivo, funciona igual em
+Vim e Neovim).
+
+** Instalação do vim-plug (Linux / WSL)
+
+#+begin_src bash
+# Vim
+curl -fLo ~/.vim/autoload/plug.vim --create-dirs \
+  https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+
+# Neovim
+curl -fLo ~/.local/share/nvim/site/autoload/plug.vim --create-dirs \
+  https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+#+end_src
+
+** Instalação do vim-plug (Windows nativo)
+
+Baixe =plug.vim= de https://github.com/junegunn/vim-plug e salve em:
+
+- Vim: =%USERPROFILE%\vimfiles\autoload\plug.vim=
+- Neovim: =%LOCALAPPDATA%\nvim\autoload\plug.vim=
+
+(Veja instruções detalhadas para PowerShell no próprio README do
+projeto vim-plug, linkado acima.)
+
+** Configurando o vimtex
+
+Adicione ao seu =~/.vimrc= (Vim) ou =~/.config/nvim/init.vim= (Neovim):
+
+#+begin_src vim
+call plug#begin()
+Plug 'lervag/vimtex'
+call plug#end()
+
+" Visualizador de PDF com SyncTeX -- troque para 'sumatrapdf' no Windows
+" nativo (Caminho B), ou 'zathura' no Linux/WSL (Caminho A).
+let g:vimtex_view_method = 'zathura'
+let g:tex_flavor = 'latex'
+#+end_src
+
+Abra o Vim/Neovim uma vez e rode =:PlugInstall= para baixar o vimtex.
+
+* 2. Abrindo o Livro
+
+Abra diretamente o arquivo mestre do livro que você quer editar:
+
+#+begin_src bash
+vim livros/ruas-do-ipiranga-e-historia-do-brasil/main.tex
+#+end_src
+
+Os capítulos ficam em =livros/<nome-do-livro>/chapters/= e são incluídos
+no =main.tex= via =\input{chapters/...}=. Para navegar pelo projeto
+inteiro, use o explorador de arquivos nativo:
+
+#+begin_src vim
+:Explore   " ou :Ex -- abre o netrw na pasta atual
+#+end_src
+
+** Arquivo mestre ao editar um capítulo
+
+Se você abrir um arquivo dentro de =chapters/= diretamente (em vez do
+=main.tex=), o vimtex por padrão detecta o projeto procurando um
+=\documentclass= no diretório; como os capítulos não têm
+=\documentclass= (só o =main.tex= tem), defina o mestre manualmente uma
+vez por sessão:
+
+#+begin_src vim
+:VimtexSetMain
+#+end_src
+
+E escolha =main.tex= na lista. Alternativamente, crie um arquivo
+=.vimtex= vazio na pasta do livro apontando implicitamente main.tex como
+único candidato -- na prática, como só há um =main.tex= por livro, o
+vimtex já costuma acertar sozinho.
+
+* 3. Editando o Conteúdo (recursos do vimtex)
+
+Com o vimtex ativo, arquivos =.tex= ganham:
+
+| Atalho (localleader =\=) | Ação                                    |
+|--------------------------+-------------------------------------------|
+| =\ll=                    | Compilar (ver seção 6 -- opcional)        |
+| =\lv=                    | Abrir/sincronizar o PDF (seção 5)         |
+| =\lt=                    | Abrir o painel de estrutura (Table of Contents) |
+| =]]= / =[[=              | Próxima / seção anterior                  |
+| =ic= / =ac=               | Text object: dentro / ao redor de um comando (ex. =dic= apaga o conteúdo de =\textbf{...}=) |
+| =ie= / =ae=               | Text object: dentro / ao redor de um ambiente |
+| =tsc=                    | Trocar o comando sob o cursor (change command) |
+| =tse=                    | Trocar o ambiente sob o cursor (change environment) |
+| =K=                      | Documentação do comando LaTeX sob o cursor |
+
+* 4. Compilando (via terminal -- caminho principal)
+
+** Linux / WSL
+
+#+begin_src bash
+make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil            # texlive
+make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil overleaf   # espelho do Overleaf
+#+end_src
+
+Rode isso em um terminal separado, ou sem sair do Vim usando um terminal
+integrado:
+
+#+begin_src vim
+:terminal
+#+end_src
+
+(No Neovim, =:terminal= abre um terminal de verdade dentro de um split;
+no Vim 8+, =:terminal= também funciona, dependendo de como foi
+compilado.)
+
+** Windows nativo, sem WSL/make (Caminho B)
+
+Construa a imagem uma vez:
+#+begin_src powershell
+docker build -t ruasdoipiranga-latex:latest -f containers/Dockerfile .
+#+end_src
+
+E compile o livro:
+#+begin_src powershell
+docker run --rm -v "${PWD}:/workdir" -w /workdir/livros/ruas-do-ipiranga-e-historia-do-brasil `
+  ruasdoipiranga-latex:latest latexmk -pdf -interaction=nonstopmode main.tex
+#+end_src
+
+* 5. Visualizando o PDF com SyncTeX
+
+Depois de compilar (seção 4), com o cursor em qualquer linha do =.tex=:
+
+#+begin_src vim
+\lv
+#+end_src
+
+(ou =:VimtexView=) abre o PDF no visualizador configurado
+(=g:vimtex_view_method=) já na página/linha correspondente.
+
+** Do PDF de volta para o =.tex= (busca inversa)
+
+- *zathura* (Linux/WSL): =Ctrl+clique= em qualquer ponto do PDF abre o
+  Vim/Neovim já na linha correspondente do =.tex= -- o vimtex configura
+  isso automaticamente ao definir =g:vimtex_view_method = 'zathura'=.
+- *SumatraPDF* (Windows nativo): =Ctrl+clique= no PDF faz a mesma coisa,
+  também configurado automaticamente pelo vimtex.
+
+* 6. (Opcional) Compilando de Dentro do Vim -- Linux / WSL
+
+Se preferir compilar sem sair do editor (equivalente ao =C-c C-c= do
+Emacs ou ao =F5= do TeXstudio), reaproveite o mesmo script wrapper usado
+por eles, =ides/emacs/bin/docker-latexmk= (ele é genérico -- só depende
+de =git= e =docker=, não de Emacs). Adicione ao seu =~/.vimrc=/=init.vim=,
+depois do bloco da seção 1:
+
+#+begin_src vim
+let g:vimtex_compiler_method = 'latexmk'
+let g:vimtex_compiler_latexmk = {
+      \ 'executable' : '/caminho/completo/para/ruasdoipirangaehistdobrasilcomtoninho/ides/emacs/bin/docker-latexmk',
+      \ 'options' : [
+      \   '-pdf',
+      \   '-interaction=nonstopmode',
+      \   '-synctex=1',
+      \ ],
+      \}
+#+end_src
+
+Ajuste =/caminho/completo/para/...= para onde você clonou o repositório.
+A chave =executable= existe nas versões recentes do vimtex; confira
+=:help vimtex-compiler-latexmk= se a sua versão usar um nome diferente.
+
+Com isso configurado, =\ll= (ou =:VimtexCompile=) compila via Docker
+diretamente, e o vimtex acompanha a saída do =latexmk= num painel próprio
+(=\le= para ver o log de erros).
+
+Esse atalho *não* funciona no Windows nativo (Caminho B) -- veja a seção
+4 para o comando Docker direto nesse caso.
+
+* 7. Correção Ortográfica
+
+O corretor nativo do Vim/Neovim (=:set spell=) usa seus próprios
+dicionários (=.utf-8.spl=), diferentes do hunspell usado na configuração
+do Emacs deste projeto. Para revisar o português:
+
+#+begin_src vim
+:set spell spelllang=pt_br
+#+end_src
+
+Na primeira vez, o Vim oferece para baixar o dicionário =pt_br=
+automaticamente. Atalhos úteis com =spell= ativo:
+
+| Atalho | Ação                                  |
+|--------+-----------------------------------------|
+| =]s=   | Próxima palavra com erro de ortografia   |
+| =[s=   | Palavra anterior com erro               |
+| =z== | Sugestões de correção para a palavra sob o cursor |
+| =zg=   | Adicionar palavra ao dicionário pessoal  |
+
+* 8. Adicionando um Novo Livro
+
+1. Crie a pasta do novo livro em =livros/<nome-do-novo-livro>/=, copiando
+   a estrutura de =livros/ruas-do-ipiranga-e-historia-do-brasil/= (veja
+   [[file:../../documentacao/index.org][documentacao/index.org]] para o passo a passo completo).
+2. Abra o novo =main.tex= no Vim/Neovim (seção 2).
+3. Compile normalmente (seção 4 ou, opcionalmente, seção 6) -- nenhuma
+   configuração extra é necessária, pois tanto o =Makefile= quanto o
+   script =docker-latexmk= descobrem o livro pela pasta atual/aberta.
+
+* 9. Referência Rápida de Atalhos (vimtex)
+
+| Atalho          | Ação                                       |
+|-----------------+----------------------------------------------|
+| =\ll=           | Compilar (seção 6, opcional)                |
+| =\lv=           | Abrir/sincronizar PDF                       |
+| =\lk=           | Parar compilação em andamento               |
+| =\le=           | Ver log de erros de compilação              |
+| =\lt=           | Painel de estrutura (Table of Contents)     |
+| =\lc=           | Limpar arquivos auxiliares gerados          |
+| =]]= / =[[=     | Próxima / seção anterior                    |
+| =K=             | Documentação do comando sob o cursor        |
+| =dic= / =dac=   | Apagar dentro / ao redor de um comando      |
+| =die= / =dae=   | Apagar dentro / ao redor de um ambiente     |
+
+* 10. Solução de Problemas
+
+** "Unable to find image 'ruasdoipiranga-latex:latest' locally"
+
+A imagem Docker ainda não foi construída. Rode =make docker-build= (na
+raiz, Linux/WSL) ou o =docker build= da seção 4 (Windows nativo) antes de
+compilar de novo.
+
+** =\lv= não abre nada / "Viewer not configured"
+
+Confirme que =g:vimtex_view_method= está definido no seu
+=~/.vimrc=/=init.vim= (seção 1) e que o visualizador escolhido
+(=zathura= ou =sumatrapdf=) está instalado e no =PATH=.
+
+** SyncTeX inverso (=Ctrl+clique= no PDF) não volta para o Vim
+
+No Neovim, confirme que o servidor remoto está habilitado (padrão). No
+Vim puro, pode ser necessário compilar com suporte a =+clientserver=
+(=vim --version | grep clientserver=) -- se não tiver, prefira Neovim.
+
+** Vim/Neovim nativo do Windows: =\ll= (seção 6) não compila
+
+Esperado -- o script =docker-latexmk= é um script bash e o Windows não
+executa shebang nativamente. Use o comando Docker direto da seção 4
+("Windows nativo, sem WSL/make"), ou migre para o *Caminho A* (WSL2).

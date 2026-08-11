@@ -1,0 +1,211 @@
+#+TITLE: Tutorial: Editando o livro no Overleaf
+#+AUTHOR: Wagner Marques & Claude
+#+DATE: 2026-08-08
+#+LANGUAGE: pt-BR
+#+OPTIONS: toc:t num:t
+
+* Visão Geral
+
+O [[https://www.overleaf.com/][Overleaf]] é um editor LaTeX *online* -- não roda no seu computador, então
+não há nada para instalar além de um navegador. Por isso ele é, por
+natureza, o único "IDE" deste repositório igualmente portátil em Linux,
+Windows ou macOS: o fluxo de edição em si é idêntico nos três.
+
+O que muda em relação aos outros editores deste repositório
+(=ides/emacs/=, =ides/vscode/=, =ides/texstudio/=, =ides/vi/=) é que o
+Overleaf não lê o repositório Git diretamente -- você faz *upload* de um
+=.zip= com o conteúdo do livro, edita lá, e depois traz as mudanças de
+volta manualmente (ou via a integração Git do Overleaf, paga -- seção 7).
+
+Este projeto já mantém uma imagem Docker que *espelha o ambiente de
+compilação do Overleaf* (=containers/Dockerfile.overleaf=), justamente
+para você poder conferir localmente, antes de subir, que o livro compila
+lá sem surpresas (seção 6).
+
+* Pré-requisitos
+
+- Uma conta no [[https://www.overleaf.com/][Overleaf]] (o plano gratuito já é suficiente para os passos
+  deste tutorial).
+- Um navegador.
+- Localmente, só para preparar o =.zip= de upload: nenhuma ferramenta
+  além do que já vem no sistema operacional (=zip= no Linux, ou o
+  compactador nativo do Windows) -- veja a seção 1.
+
+* 1. Preparando o =.zip= para Upload
+
+Como o =main.tex= de cada livro depende de
+=latex-shared/cls/livro.cls= (e dos =.sty= em =latex-shared/sty/=) por
+caminhos relativos, o =.zip= precisa incluir *as duas pastas* --
+=livros/<nome-do-livro>/= *e* =latex-shared/= -- preservando a mesma
+estrutura relativa entre elas. Zipar só a pasta do livro não é
+suficiente.
+
+** Linux
+
+Na raiz do repositório:
+#+begin_src bash
+zip -r livro.zip livros/ruas-do-ipiranga-e-historia-do-brasil latex-shared \
+  -x "livros/ruas-do-ipiranga-e-historia-do-brasil/*.pdf"
+#+end_src
+
+** Windows (PowerShell, sem instalar nada)
+
+Na raiz do repositório:
+#+begin_src powershell
+Compress-Archive -Path "livros\ruas-do-ipiranga-e-historia-do-brasil","latex-shared" -DestinationPath "livro.zip"
+#+end_src
+
+(O =Compress-Archive= nativo do PowerShell não tem uma opção de exclusão
+tão direta quanto o =-x= do =zip=; se o =main.pdf= já tiver sido gerado
+localmente, apague-o antes de compactar ou remova-o manualmente do
+=.zip= gerado -- não é um erro grave incluí-lo, só deixa o upload maior.)
+
+* 2. Criando o Projeto no Overleaf
+
+1. Faça login em https://www.overleaf.com/.
+2. Clique em *New Project > Upload Project*.
+3. Envie o =livro.zip= preparado na seção 1.
+4. O Overleaf cria um novo projeto com a mesma estrutura de pastas do
+   =.zip= (=livros/<nome-do-livro>/= e =latex-shared/= lado a lado).
+
+* 3. Ajustando o Documento Principal (Main Document)
+
+Por padrão o Overleaf tenta adivinhar qual arquivo compilar. Como o
+=main.tex= está dentro de uma subpasta, confirme (ou ajuste) manualmente:
+
+1. Clique no ícone de engrenagem (*Menu*) no canto superior esquerdo do
+   editor.
+2. Em *Main document*, selecione:
+   #+begin_example
+   livros/ruas-do-ipiranga-e-historia-do-brasil/main.tex
+   #+end_example
+
+* 4. Escolhendo a Versão do TeX Live (Compiler)
+
+Ainda no *Menu* (seção 3), em *Compiler*, confirme a versão do TeX Live
+do projeto -- ela precisa bater com a imagem espelho usada localmente
+(=containers/Dockerfile.overleaf=, que faz build a partir de
+=ghcr.io/ayaka-notes/texlive-full:<ano>=). Veja o comentário no topo
+desse Dockerfile para a lista de anos disponíveis e qual é o padrão atual
+do Overleaf -- o Overleaf *não* atualiza projetos antigos automaticamente
+para uma versão mais nova, então confie sempre no valor mostrado aqui, e
+não no que está documentado, se os dois divergirem.
+
+Se você mudar essa versão, atualize também a tag no
+=containers/Dockerfile.overleaf= local (e rode =make docker-build
+overleaf= de novo) para manter a comparação da seção 6 válida.
+
+* 5. Editando no Overleaf
+
+O editor do Overleaf é baseado em navegador e funciona como qualquer
+editor de texto com realce de sintaxe LaTeX:
+
+- O painel esquerdo mostra a árvore de arquivos do projeto
+  (=livros/<livro>/chapters/=, =figures/=, etc.).
+- O painel direito mostra o PDF compilado, atualizado automaticamente
+  (*Recompile*, ou o atalho =Ctrl+Enter= / =Cmd+Enter=) a cada alteração
+  salva.
+- Clique em qualquer linha do PDF para saltar para o trecho
+  correspondente no =.tex= (SyncTeX), e vice-versa -- sem nenhuma
+  configuração extra, ao contrário dos outros editores deste repositório.
+- *History* (menu superior) guarda um histórico de versões do projeto,
+  útil como rede de segurança enquanto edita direto no navegador.
+
+Não há distinção de sistema operacional aqui -- a experiência de edição é
+idêntica em Linux, Windows ou macOS, já que tudo roda no navegador.
+
+* 6. Verificando Localmente Antes de Subir
+
+Antes de repetir o processo de upload (ou depois de trazer mudanças de
+volta, seção 7), confira que o livro também compila com a imagem espelho
+do Overleaf, sem sair do repositório local:
+
+#+begin_src bash
+make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil overleaf
+# ou, de dentro da pasta do livro:
+cd livros/ruas-do-ipiranga-e-historia-do-brasil && make pdf overleaf
+#+end_src
+
+Isso gera =livros/<livro>/main-overleaf.pdf= usando a mesma versão de
+TeX Live configurada na seção 4. Se esse build falhar, o upload para o
+Overleaf provavelmente também vai falhar -- corrija localmente primeiro,
+onde o ciclo de tentativa é mais rápido do que subir um =.zip= de novo a
+cada tentativa.
+
+Para editar localmente antes de subir, use qualquer um dos outros
+tutoriais deste repositório: [[file:../emacs/README.org][Emacs]],
+[[file:../vscode/README.org][VS Code]], [[file:../texstudio/README.org][TeXstudio]] ou
+[[file:../vi/README.org][Vim/Neovim]].
+
+* 7. Trazendo as Mudanças de Volta para o Git
+
+O Overleaf não sincroniza automaticamente com este repositório. Duas
+formas de trazer o que foi editado lá de volta:
+
+** Opção A: Download manual (plano gratuito)
+
+1. No Overleaf, *Menu > Download > Source* baixa um =.zip= com todo o
+   projeto (mesma estrutura enviada na seção 1).
+2. Extraia e copie de volta *apenas* o conteúdo de
+   =livros/<nome-do-livro>/= para o mesmo caminho no repositório local
+   (não sobrescreva =latex-shared/= a menos que tenha alterado a classe
+   *de propósito* lá -- mudanças na classe compartilhada afetam todos os
+   livros).
+3. Confira o que mudou e faça o commit:
+   #+begin_src bash
+   git status
+   git diff
+   git add livros/<nome-do-livro>/
+   git commit -m "Atualiza livro a partir de edição no Overleaf"
+   #+end_src
+
+** Opção B: Integração Git do Overleaf (planos pagos)
+
+Overleaf oferece sincronização via Git nos planos *Standard* ou
+superiores (*Menu > Git*, dentro do projeto), que permite dar
+=git pull=/=git push= diretamente contra o projeto Overleaf como se fosse
+um remoto Git normal. Como isso exige um plano pago e é específico da
+conta de cada usuário, não está configurado por padrão neste repositório
+-- consulte a documentação oficial do Overleaf sobre Git se optar por
+essa via.
+
+* 8. Quando Usar o Overleaf
+
+O Overleaf é mais útil para:
+
+- Revisão colaborativa em tempo real com coautores que não usam Git/LaTeX
+  localmente.
+- Editar rapidamente de qualquer computador, sem precisar clonar o
+  repositório nem instalar Docker.
+- Conferir como o livro renderiza no ambiente oficial do Overleaf antes
+  de uma entrega.
+
+Para o dia a dia de escrita (edição de muitos capítulos, uso de Git,
+integração com o restante do repositório), os editores locais
+([[file:../emacs/README.org][Emacs]], [[file:../vscode/README.org][VS Code]],
+[[file:../texstudio/README.org][TeXstudio]], [[file:../vi/README.org][Vim/Neovim]]) tendem a ser mais
+práticos, já que trabalham diretamente sobre o mesmo repositório Git sem
+o passo manual de upload/download desta seção.
+
+* 9. Solução de Problemas
+
+** "File 'livro.cls' not found" (ou erro parecido de =\documentclass=)
+
+O =.zip= enviado não incluiu a pasta =latex-shared/= junto com a pasta do
+livro, ou a estrutura de pastas ficou diferente da esperada dentro do
+=.zip=. Refaça o =.zip= seguindo exatamente a seção 1 (as duas pastas
+juntas, preservando a estrutura relativa).
+
+** O PDF do Overleaf parece diferente do PDF gerado localmente
+
+Confira se a *versão do TeX Live* do projeto Overleaf (seção 4) é a mesma
+usada por =containers/Dockerfile.overleaf= localmente. Divergência de
+versão do TeX Live é a causa mais comum desse tipo de diferença sutil
+(quebra de linha, fontes, espaçamento).
+
+** Perdi mudanças feitas localmente ao subir um =.zip= novo
+
+O upload de um novo =.zip= no Overleaf cria um *projeto novo* -- ele não
+mescla com um projeto existente. Se você já tem um projeto Overleaf em
+andamento, prefira editar os arquivos diretamente nele (seção 5) e trazer
+as mudanças de volta pela seção 7, em vez de subir um =.zip= por cima.

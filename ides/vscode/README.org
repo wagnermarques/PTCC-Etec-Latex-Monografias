@@ -1,0 +1,238 @@
+#+TITLE: Tutorial: Editando o livro com VS Code
+#+AUTHOR: Wagner Marques & Claude
+#+DATE: 2026-08-08
+#+LANGUAGE: pt-BR
+#+OPTIONS: toc:t num:t
+
+* Visão Geral
+
+Este guia explica como configurar o Visual Studio Code para editar os
+livros deste repositório (pasta =livros/<nome-do-livro>/=) e visualizar o
+PDF renderizado, tanto no Linux quanto no Windows.
+
+A compilação roda sempre dentro de containers Docker (a mesma imagem que
+o =Makefile= da raiz usa) -- não é necessário instalar TeX Live
+localmente.
+
+Extensão usada: [[https://github.com/James-Yu/LaTeX-Workshop][LaTeX Workshop]] (James Yu). Ela é usada aqui principalmente
+como *editor + visualizador de PDF com SyncTeX*; a compilação em si roda
+pelo terminal integrado (via =make= ou Docker direto), não pelo botão de
+build padrão da extensão -- veja o porquê na seção 6.
+
+* Pré-requisitos
+
+** Linux
+
+- Docker instalado e em execução (=docker info= deve responder).
+- VS Code instalado (site oficial ou pacote da distro).
+- =make= e =git= (normalmente já vêm instalados).
+
+** Windows
+
+O Docker Desktop para Windows exige e instala o *WSL2* como backend para
+rodar containers Linux. Dado isso, o caminho mais simples é abrir o
+projeto *dentro* do WSL2 a partir do VS Code, usando a extensão
+[[https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl][Remote - WSL]] (oficial da Microsoft) -- assim o terminal integrado do VS
+Code é um bash de verdade, e todos os comandos deste tutorial (inclusive
+=make build ...=) funcionam sem adaptação.
+
+*** Caminho A (recomendado): VS Code + Remote - WSL
+
+1. Instale o WSL2 com uma distro:
+   #+begin_src powershell
+   wsl --install -d Ubuntu
+   #+end_src
+2. Instale o [[https://www.docker.com/products/docker-desktop/][Docker Desktop]] e habilite a integração WSL com a distro
+   Ubuntu (Settings > Resources > WSL Integration).
+3. Instale o [[https://code.visualstudio.com/][VS Code]] no Windows normalmente (não precisa instalar
+   dentro do WSL).
+4. No VS Code, instale a extensão *Remote - WSL* e a extensão
+   *LaTeX Workshop* (esta pode ser instalada tanto no host quanto,
+   automaticamente, dentro do WSL na primeira conexão).
+5. Clone o repositório dentro do sistema de arquivos do WSL (ex.
+   =~/projetos/ruasdoipirangaehistdobrasilcomtoninho=), não em
+   =/mnt/c/...=.
+6. Abra um terminal Ubuntu (WSL) na pasta do repositório e rode:
+   #+begin_src bash
+   code .
+   #+end_src
+   O VS Code abre já conectado ao WSL (confira o indicador verde
+   "WSL: Ubuntu" no canto inferior esquerdo). A partir daqui, siga o
+   tutorial normalmente -- o terminal integrado (=Ctrl + `=) é um bash
+   Linux de verdade.
+
+*** Caminho B (Windows nativo, sem WSL)
+
+Sem WSL, não há =make= nem =bash= disponíveis por padrão no Windows, então
+os comandos =make build ...= deste tutorial não funcionam diretamente no
+terminal integrado (PowerShell). Duas alternativas:
+
+1. *Usar comandos Docker diretos* em vez do Makefile -- veja a seção 5
+   ("Alternativa sem =make=: Docker direto no PowerShell"). Só exige
+   Docker Desktop instalado, nenhuma outra ferramenta.
+2. *Instalar =make= no Windows* via [[https://chocolatey.org/][Chocolatey]] (=choco install make=)
+   e usar o [[https://gitforwindows.org/][Git for Windows]] (fornece =bash.exe=, necessário porque o
+   Makefile é interpretado por um =make= que por sua vez chama comandos
+   de shell estilo Unix). Isso reduz a diferença com o Linux, mas ainda
+   pode exigir ajustes -- prefira o Caminho A se tiver problemas.
+
+* 1. Instalando a Extensão LaTeX Workshop
+
+1. Abra o *VS Code* (já conectado ao WSL, se você seguiu o Caminho A).
+2. Clique no ícone de *Extensões* na barra lateral esquerda (ou pressione
+   =Ctrl+Shift+X=).
+3. Na barra de busca, digite: =LaTeX Workshop=.
+4. Clique no botão *Install* na extensão publicada por /James Yu/.
+
+* 2. Abrindo o Projeto
+
+1. Vá em =File > Open Folder...=.
+2. Selecione a pasta raiz do repositório
+   (=ruasdoipirangaehistdobrasilcomtoninho=).
+3. Você verá a estrutura de pastas (=livros/=, =latex-shared/=,
+   =Makefile= etc.) na barra lateral.
+
+* 3. Editando o Conteúdo
+
+1. Abra o arquivo de um livro em
+   =livros/<nome-do-livro>/main.tex= (ex.
+   =livros/ruas-do-ipiranga-e-historia-do-brasil/main.tex=) ou qualquer
+   arquivo dentro de =livros/<nome-do-livro>/chapters/=.
+2. O VS Code reconhece automaticamente que é um arquivo LaTeX e ativa o
+   realce de sintaxe e a navegação por seções da extensão.
+
+* 4. Compilando e Visualizando o PDF (Linux / WSL)
+
+1. Abra o terminal integrado (=Ctrl+`= ou =Terminal > New Terminal=).
+2. Compile o livro desejado, informando a pasta em =LIVRO=:
+   #+begin_src bash
+   make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil
+   #+end_src
+   Para usar a imagem espelho do Overleaf em vez da padrão:
+   #+begin_src bash
+   make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil overleaf
+   #+end_src
+3. Na primeira vez, se a imagem Docker ainda não existir, o próprio
+   =make= a constrói automaticamente antes de compilar (alguns minutos,
+   uma única vez). Nas próximas, o build começa na hora.
+4. Ao concluir, o PDF fica em
+   =livros/<nome-do-livro>/main.pdf= (ou =main-overleaf.pdf=).
+
+Dica: para não repetir =LIVRO=...= toda vez, entre na pasta do livro e
+use o Makefile de uma linha de lá:
+#+begin_src bash
+cd livros/ruas-do-ipiranga-e-historia-do-brasil
+make pdf            # gera main.pdf
+make pdf overleaf   # gera main-overleaf.pdf
+#+end_src
+
+* 5. Alternativa sem =make=: Docker Direto no PowerShell (Windows nativo)
+
+Se você está no *Caminho B* (Windows sem WSL/make), use os comandos
+Docker diretamente. Rode no terminal integrado do VS Code (PowerShell),
+na raiz do repositório:
+
+1. Construa a imagem uma vez (equivalente a =make docker-build=):
+   #+begin_src powershell
+   docker build -t ruasdoipiranga-latex:latest -f containers/Dockerfile .
+   #+end_src
+2. Compile o livro (equivalente a =make build LIVRO=...=):
+   #+begin_src powershell
+   docker run --rm -v "${PWD}:/workdir" -w /workdir/livros/ruas-do-ipiranga-e-historia-do-brasil `
+     ruasdoipiranga-latex:latest latexmk -pdf -interaction=nonstopmode main.tex
+   #+end_src
+   (No =cmd.exe= em vez do PowerShell, troque =${PWD}= por =%cd%= e a
+   crase de continuação de linha por =^=.)
+3. O PDF é gerado em
+   =livros\ruas-do-ipiranga-e-historia-do-brasil\main.pdf=.
+
+Docker Desktop traduz o caminho do Windows automaticamente ao montar o
+volume, então não é preciso se preocupar com =C:\...= vs. =/workdir=.
+
+* 6. Visualizando o PDF dentro do VS Code
+
+Para ver o resultado sem sair do editor:
+
+1. Clique com o botão direito no arquivo =main.pdf= (dentro da pasta do
+   livro) na barra lateral e escolha *Open to the Side*.
+2. *OU*: com o =.tex= correspondente aberto, use a paleta de comandos
+   (=Ctrl+Shift+P=) e rode =LaTeX Workshop: View LaTeX PDF file=, ou
+   clique no ícone de "Lupa" que a extensão mostra no canto superior
+   direito quando um arquivo =.tex= está aberto.
+
+** Por que não usar o botão de build da extensão?
+
+O LaTeX Workshop normalmente compila sozinho, chamando =pdflatex=/=latexmk=
+instalados na sua máquina. Este projeto compila *sempre dentro do
+Docker* (para não exigir TeX Live local e para garantir que o resultado
+seja idêntico ao de qualquer outra máquina/CI). Por isso, a compilação é
+feita pelo terminal (seção 4 ou 5), e a extensão é usada só como
+visualizador de PDF com SyncTeX -- ela detecta e reabre =main.pdf=
+automaticamente sempre que o arquivo muda no disco.
+
+** Dica: Auto-Refresh
+
+- O visualizador do VS Code é inteligente: sempre que você rodar
+  =make build ...= (ou o =docker run= da seção 5) no terminal, o PDF
+  aberto ao lado é atualizado automaticamente com as novas alterações.
+- Mantenha o PDF aberto em uma metade da tela e o código na outra para
+  ver o progresso enquanto escreve.
+
+** SyncTeX (Linux / WSL)
+
+Com o PDF aberto pela extensão, =Ctrl+clique= em um trecho do texto no
+=.tex= pula para o ponto correspondente no PDF, e =Ctrl+clique= no PDF
+volta para a linha correspondente no =.tex=. Isso funciona porque o
+=latexmk= dentro do container já gera os arquivos =.synctex.gz=
+necessários.
+
+* 7. Compartilhando com o Overleaf
+
+Veja o passo a passo completo em
+[[file:../../documentacao/index.org][documentacao/index.org]] (seção "Atenção ao compartilhar para o
+Overleaf"). Resumo:
+
+1. Compacte =livros/<nome-do-livro>/= e =latex-shared/= juntos em um
+   =.zip= (ignore o =.pdf=), preservando a estrutura de pastas.
+2. No Overleaf, escolha "New Project" > "Upload Project" e envie o
+   =.zip=.
+3. Ajuste o "Main document" do projeto Overleaf para
+   =livros/<nome-do-livro>/main.tex=, se necessário.
+
+* 8. Adicionando um Novo Livro
+
+1. Crie a pasta do novo livro em =livros/<nome-do-novo-livro>/=, copiando
+   a estrutura de =livros/ruas-do-ipiranga-e-historia-do-brasil/= (veja
+   [[file:../../documentacao/index.org][documentacao/index.org]] para o passo a passo completo).
+2. Rode =make help= na raiz para confirmar que o novo livro foi
+   encontrado automaticamente.
+3. Compile com =make build LIVRO=<nome-do-novo-livro>= (seção 4) ou o
+   equivalente em Docker direto (seção 5).
+
+* 9. Atalhos Úteis
+
+- =Ctrl+`= : Abre/fecha o terminal integrado.
+- =Ctrl+Shift+P= : Abre a paleta de comandos (digite "LaTeX" para ver as
+  opções da extensão, como "View LaTeX PDF file").
+- =Ctrl+clique= (com o PDF aberto pela extensão) : SyncTeX nos dois
+  sentidos (seção 6).
+
+* 10. Solução de Problemas
+
+** "make: command not found" no terminal integrado (Windows)
+
+Você está em um terminal PowerShell nativo, sem =make=. Use a seção 5
+(Docker direto) ou migre para o *Caminho A* (Remote - WSL), seção
+"Pré-requisitos > Windows".
+
+** O PDF aberto no VS Code não atualiza sozinho
+
+Confirme que o build (seção 4 ou 5) terminou sem erro e gerou/atualizou o
+arquivo =main.pdf= (ou =main-overleaf.pdf=) na pasta do livro. O LaTeX
+Workshop só atualiza a visualização quando o arquivo no disco muda.
+
+** "Cannot connect to the Docker daemon" (Linux) ou erro parecido no Windows
+
+Confirme que o Docker está em execução: =docker info= no terminal. No
+Windows, abra o aplicativo Docker Desktop e aguarde o ícone da baleia
+ficar estável antes de tentar de novo.

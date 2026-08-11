@@ -6,10 +6,11 @@ Este projeto é uma estrutura modular em LaTeX para a escrita de livros, utiliza
 
 ** Estrutura do Projeto
 
-- =containers/= -- Definicoes Docker usadas para compilar qualquer livro, em dois engines: =Dockerfile= (texlive, o padrao) e =Dockerfile.overleaf= (espelho do ambiente do Overleaf).
+- =containers/= -- Definições Docker usadas para compilar qualquer livro, em dois engines: =Dockerfile= (texlive, o padrao) e =Dockerfile.overleaf= (espelho do ambiente do Overleaf).
 - =latex-shared/cls/livro.cls= -- Classe LaTeX compartilhada por todos os livros (margens, pacotes basicos, etc.).
 - =livros/<nome-do-livro>/= -- Cada livro vive em sua propria pasta, com seu proprio `main.tex`, `references.bib`, `chapters/` e `figures/`.
 - =mk/engine.mk= -- Logica compartilhada que permite escolher o engine do PDF com `make pdf texlive` / `make pdf overleaf`.
+
 
 ** Fluxo de Desenvolvimento
 
@@ -17,7 +18,7 @@ O fluxo de trabalho foi desenhado para ser simples e eficiente, utilizando ferra
 
 *** 1. Escrevendo o Conteudo
 
-- Os capitulos de cada livro estao localizados em `livros/<nome-do-livro>/chapters/`.
+- Os capitulos de cada livro estão localizados em `livros/<nome-do-livro>/chapters/`.
 
 - Cada arquivo `.tex` representa um capitulo ou secao.
 
@@ -29,7 +30,9 @@ O fluxo de trabalho foi desenhado para ser simples e eficiente, utilizando ferra
 
 - Para iniciar um novo livro, crie uma pasta em `livros/<nome-do-livro>/` seguindo a mesma estrutura de `livros/ruas-do-ipiranga-e-historia-do-brasil/`. Detalhes em [[file:documentacao/index.org][documentacao/index.org]].
 
+
 *** 2. Gerando o PDF e Outros Formatos (Build)
+
 Utilizamos Docker para evitar a necessidade de instalar ferramentas localmente. O guia completo, com todos os comandos e solucao de problemas, esta em [[file:documentacao/index.org][documentacao/index.org]].
 
 Nao e preciso preparar nada antes: se a imagem Docker do engine escolhido ainda nao existir na maquina, o proprio `make` a constroi automaticamente antes de compilar o livro. Essa primeira execucao demora alguns minutos (ela baixa uma distribuicao TeX Live inteira); das proximas vezes a imagem ja esta pronta e o build comeca na hora.
@@ -51,7 +54,6 @@ Por padrao o PDF e compilado com a imagem =texlive/texlive= pinada (=containers/
 
 De dentro da pasta do livro funciona igual: `make pdf overleaf` (gera =main-overleaf.pdf=) ou so `make pdf` (gera =main.pdf=).
 
-
 *** 3. Compartilhando com o Overleaf
 Os livros usam a classe compartilhada `latex-shared/cls/livro.cls`, entao o `.zip` para o Overleaf precisa incluir tanto a pasta do livro quanto `latex-shared/`, mantendo a mesma estrutura relativa entre elas:
 1. Compacte `livros/<nome-do-livro>/` e `latex-shared/` juntos em um arquivo `.zip` (ignore o `.pdf`), preservando as pastas.
@@ -68,6 +70,7 @@ Os livros usam a classe compartilhada `latex-shared/cls/livro.cls`, entao o `.zi
   git push origin main
   #+end_src
 - O arquivo `.gitignore` ja esta configurado para nao incluir arquivos temporarios e o PDF no repositorio.
+
 
 * Analise do Projeto
 

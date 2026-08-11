@@ -1,5 +1,12 @@
 * Tutorial: Configurando o VS Code para LaTeX
 
+#+begin_example
+NOTA: Este arquivo foi substituído por ides/vscode/README.org, que cobre
+o mesmo fluxo com os comandos `make build LIVRO=<livro>` atuais e passos
+portáteis para Windows (WSL2 / Docker direto). Mantido aqui só por
+compatibilidade com links antigos.
+#+end_example
+
 Este guia explica como configurar o Visual Studio Code para editar o
 livro e visualizar o PDF renderizado em tempo real.
 
