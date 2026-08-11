@@ -125,10 +125,14 @@ all:
 # Remove build artifacts for a single book
 # Usage: make clean-one LIVRO=ruas-do-ipiranga-e-historia-do-brasil
 #
-# Note: main.docx/main.odt are NOT removed here -- they're versioned
-# deliverables for readers who don't use LaTeX (see documentacao/index.org),
-# not throwaway build artifacts like the PDF. Regenerate them with
-# `make docx`/`make odt`, which overwrite in place.
+# Note: os PRODUTOS do build -- main.pdf, main-overleaf.pdf, main.docx e
+# main.odt -- NAO sao removidos aqui. Todos os quatro sao entregaveis
+# versionados (veja o .gitignore, que abre excecao para livros/**/*.pdf, e
+# documentacao/index.org): apagar qualquer um deles deixaria um arquivo
+# rastreado pelo git sumindo do diretorio de trabalho a cada `make clean`.
+# Os quatro sao regerados por `make pdf`/`make docx`/`make odt`, que
+# sobrescrevem no lugar. O que sai daqui e so o entulho intermediario do
+# LaTeX (.aux, .log, .fls, ...), que o .gitignore ja mantem fora do repo.
 clean-one:
 	@if [ -z "$(LIVRO)" ]; then \
 		echo "Error: Please specify the book folder using LIVRO=<folder_name>"; \
@@ -136,7 +140,7 @@ clean-one:
 	fi
 	rm -rf livros/$(LIVRO)/*.aux livros/$(LIVRO)/*.log livros/$(LIVRO)/*.out livros/$(LIVRO)/*.toc livros/$(LIVRO)/*.lof livros/$(LIVRO)/*.lot \
 		livros/$(LIVRO)/*.bbl livros/$(LIVRO)/*.blg livros/$(LIVRO)/*.fls livros/$(LIVRO)/*.fdb_latexmk livros/$(LIVRO)/*.synctex.gz \
-		livros/$(LIVRO)/main.pdf livros/$(LIVRO)/main-overleaf.pdf
+		livros/$(LIVRO)/*.pdfxref
 
 # Remove build artifacts for every book
 clean:
