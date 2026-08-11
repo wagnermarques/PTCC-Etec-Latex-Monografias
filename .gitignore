@@ -102,7 +102,13 @@ texput.log
 # ==========================================================================
 # Saidas do build (regeneradas via `make build`/`make docx`/`make odt`)
 # ==========================================================================
+# Por padrao, nenhum PDF entra no repositorio...
 *.pdf
+
+# ...exceto os PDFs dos livros em livros/<livro>/, que sao versionados e
+# publicados (ex.: livros/<livro>/main.pdf e main-overleaf.pdf, gerados por
+# `make pdf LIVRO=<livro> [texlive|overleaf]`).
+!livros/**/*.pdf
 
 # ==========================================================================
 # Pasta de rascunho/material de referencia, nao faz parte do build
