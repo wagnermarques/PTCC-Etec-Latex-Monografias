@@ -45,6 +45,20 @@
 
 
 % ===========================================================================
+% FOLHA DE ROSTO (pagina 3) -- forma: latex-shared/sty/folhaderosto.sty
+% ===========================================================================
+% O titulo e o mesmo da capa, mas quebrado em DUAS linhas (na capa sao tres) --
+% por isso ele nao reaproveita \varCapaTitulo: o \\ ali dentro e a quebra da
+% capa, e cada pagina quebra onde o original quebra.
+%
+% O subtitulo tambem se repete de proposito: na referencia ele aparece em
+% caixa BAIXA aqui e em caixa alta inicial na capa ("Historia" x "historia").
+% A diferenca esta digitada, nao e efeito de estilo.
+\newcommand{\varFolhaRostoTitulo}{Escola de Formação\\dos Docentes da Unesp}
+\newcommand{\varFolhaRostoSubtitulo}{história, identidade e práticas pedagógicas}
+
+
+% ===========================================================================
 % CONSELHO EDITORIAL (pagina 4) -- forma: latex-shared/sty/conselhoeditorial.sty
 % ===========================================================================
 % Na referencia, editora-chefe e presidente sao a mesma pessoa, com a filiacao

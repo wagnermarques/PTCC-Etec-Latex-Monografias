@@ -1,14 +1,20 @@
 % ---------------------------------------------------------------------------
 % PAGINA 3 -- FOLHA DE ROSTO
 % Forma/desenho: latex-shared/sty/folhaderosto.sty
-% Conteudo: este arquivo.
+% Montagem: este arquivo.
+% Texto: variaveis.tex (\varFolhaRostoTitulo, \varFolhaRostoSubtitulo).
 %
-% Na referencia o subtitulo da folha de rosto aparece em caixa baixa e menor
-% que o da capa -- por isso ele e repetido aqui, e nao reaproveitado da capa.
+% Este arquivo nao guarda texto proprio: ele so diz QUAL variavel vai em QUAL
+% campo do desenho. Para trocar os dizeres da folha de rosto, edite
+% variaveis.tex; para mexer em corpo, cor ou posicao, edite folhaderosto.sty.
+%
+% Como na capa, repare na diferenca entre os dois lados: \rostotitulo
+% (minusculo) e o campo, definido em folhaderosto.sty; \varFolhaRostoTitulo e o
+% texto, definido em variaveis.tex.
 % ---------------------------------------------------------------------------
 
-\rostotitulo{Escola de Formação\\dos Docentes da Unesp}
+\rostotitulo{\varFolhaRostoTitulo}
 
-\rostosubtitulo{história, identidade e práticas pedagógicas}
+\rostosubtitulo{\varFolhaRostoSubtitulo}
 
 \fazerfolhaderosto

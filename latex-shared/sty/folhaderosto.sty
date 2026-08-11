@@ -11,10 +11,11 @@
 % As ondas sao uma aproximacao em TikZ da arte do original (feixe de curvas
 % finas em cinza bem claro); ajuste \folharosto@ondas para mexer nelas.
 %
-% Uso (no main.tex do livro):
-%   \usepackage{../../latex-shared/sty/folhaderosto}
-%   \rostotitulo{Escola de Formacao\\dos Docentes da Unesp}
-%   \rostosubtitulo{historia, identidade e praticas pedagogicas}
+% Uso: o main.tex carrega o pacote e o frontmatter/03-folha-de-rosto.tex
+% preenche os campos com as variaveis de conteudo do livro:
+%   \usepackage{../../latex-shared/sty/folhaderosto}   % no main.tex
+%   \rostotitulo{\varFolhaRostoTitulo}                 % no 03-folha-de-rosto
+%   \rostosubtitulo{\varFolhaRostoSubtitulo}
 %   \fazerfolhaderosto
 % ---------------------------------------------------------------------------
 
@@ -27,10 +28,42 @@
 \providecommand{\headingfont}{\sffamily\bfseries}
 
 % --- Campos preenchidos pelo livro (aceitam \\) ----------------------------
+% Aqui entra so o TEXTO, e ele vem de variaveis.tex, via frontmatter/03-*.tex.
+% Corpo, cor e posicao sao FORMA e ficam neste arquivo, no bloco abaixo.
 \def\rosto@titulo{}
 \def\rosto@subtitulo{}
 \newcommand{\rostotitulo}[1]{\def\rosto@titulo{#1}}
 \newcommand{\rostosubtitulo}[1]{\def\rosto@subtitulo{#1}}
+
+% --- Medidas e cores do desenho --------------------------------------------
+% Os valores abaixo foram medidos no PDF de referencia (pagina 3): posicao e
+% largura com `pdftotext -f 3 -l 3 -bbox`, cor por amostragem de pixel no
+% render em 300 dpi. Estao reunidos aqui para que a pagina possa ser ajustada
+% sem mexer no desenho, mais abaixo.
+%
+% O corpo do titulo saiu da largura da linha "dos Docentes da Unesp": 315,8 pt
+% na referencia contra 218,7 pt quando composta a 21 pt -- dai os 30,3 pt.
+% Mesma conta para o subtitulo: 305,1 pt contra 242,9 pt a 13 pt.
+\newcommand{\rostoCorpoTitulo}{30.3}
+\newcommand{\rostoEntrelinhaTitulo}{36}
+\newcommand{\rostoCorpoSubtitulo}{16.3}
+\newcommand{\rostoEntrelinhaSubtitulo}{20}
+
+% O texto do original nao e preto puro, e o subtitulo e um tom mais claro que
+% o titulo. Os dois cinzas sao praticamente neutros.
+\definecolor{rostocortitulo}{RGB}{68,65,65}
+\definecolor{rostocorsubtitulo}{RGB}{79,76,77}
+
+% Altura do TOPO do titulo, medida a partir da base da pagina. O bloco cresce
+% para baixo (os nos sao ancorados pelo norte), entao mexer no corpo do titulo
+% sem mexer aqui empurra o conjunto para baixo.
+\newcommand{\rostoAlturaTituloValor}{152.2mm}
+\newcommand{\rostoAlturaTitulo}[1]{\renewcommand{\rostoAlturaTituloValor}{#1}}
+
+% Folga entre a base do titulo e o subtitulo (na referencia o subtitulo fica
+% bem colado ao titulo). Ajuste com \rostoEspacoSubtitulo{3mm}, por exemplo.
+\newcommand{\rostoEspacoSubtituloValor}{3.74mm}
+\newcommand{\rostoEspacoSubtitulo}[1]{\renewcommand{\rostoEspacoSubtituloValor}{#1}}
 
 % Logotipo opcional: usa figures/<arquivo> se existir; senao, escreve o texto.
 \newcommand{\rosto@logo}[3]{%
@@ -87,11 +120,13 @@
     % \\) uma troca de fonte escrita no corpo do texto so valeria para a
     % primeira linha.
     \node[anchor=north, align=center, inner sep=0pt, name=rostotitulonode,
-          font=\headingfont\fontsize{21}{27}\selectfont]
-        at ($(base)+(105mm,140mm)$)
+          text=rostocortitulo,
+          font=\headingfont\fontsize{\rostoCorpoTitulo}{\rostoEntrelinhaTitulo}\selectfont]
+        at ($(base)+(105mm,\rostoAlturaTituloValor)$)
         {\rosto@titulo};
     \node[anchor=north, align=center, inner sep=0pt,
-          font=\headingfont\fontsize{13}{17}\selectfont]
+          text=rostocorsubtitulo,
+          font=\headingfont\fontsize{\rostoCorpoSubtitulo}{\rostoEntrelinhaSubtitulo}\selectfont]
         at ($(rostotitulonode.south)+(0,-\rostoEspacoSubtituloValor)$)
         {\rosto@subtitulo};
 
@@ -104,8 +139,3 @@
 \clearpage
 \endgroup
 }
-
-% Folga entre a base do titulo e o subtitulo (na referencia o subtitulo fica
-% bem colado ao titulo). Ajuste com \rostoEspacoSubtitulo{3mm}, por exemplo.
-\newcommand{\rostoEspacoSubtituloValor}{1mm}
-\newcommand{\rostoEspacoSubtitulo}[1]{\renewcommand{\rostoEspacoSubtituloValor}{#1}}

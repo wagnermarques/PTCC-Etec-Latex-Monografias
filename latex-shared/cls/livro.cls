@@ -61,10 +61,15 @@
 % disponivel no TeX Live full / Overleaf. Se a Lato nao existir (ex.: TeX Live
 % de distro enxuto), cai para a sans em negrito, sem quebrar a compilacao.
 % ===========================================================================
+% ATENCAO: o lato.sty so mexe em \sfdefault se for carregado com a opcao
+% "defaultsans"; carregado sem opcao, ele apenas EXPOE a familia em
+% \latofamily e deixa \sfdefault como estava. Por isso pegamos a familia
+% direto de \latofamily -- ler \sfdefault aqui devolveria "cmss" (a sans do
+% Computer Modern), e os titulos sairiam todos na fonte errada.
 \IfFileExists{lato.sty}{%
-    \RequirePackage{lato}%                 Lato assume \sfdefault temporariamente
-    \edef\headingfamily{\sfdefault}%       congela a familia Lato para os titulos
-    \RequirePackage{tgheros}%              tgheros reassume \sfdefault (corpo)
+    \RequirePackage{lato}%                 expoe a familia Lato em \latofamily
+    \edef\headingfamily{\latofamily}%      congela a familia Lato para os titulos
+    \RequirePackage{tgheros}%              tgheros assume \sfdefault (corpo)
     \renewcommand*\familydefault{\sfdefault}%
     \newcommand{\headingfont}{\fontfamily{\headingfamily}\fontseries{\bfdefault}\selectfont}%
 }{%
