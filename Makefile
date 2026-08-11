@@ -42,6 +42,34 @@ DOCKER_RUN = docker run --rm --user "$(DOCKER_UID):$(DOCKER_GID)"
 # Find all book folders under livros/ (each holds its own main.tex)
 LIVROS = $(shell find livros -mindepth 1 -maxdepth 1 -type d | xargs -n1 basename | sort)
 
+# Guarda comum a todos os alvos que recebem LIVRO=<pasta>.
+#
+# O motivo de existir: um LIVRO errado NAO dava um erro util. O Docker CRIA o
+# caminho que nao existe -- tanto o -w do build quanto a origem do -v dos
+# exports -- e cria como root, porque o --user so vale para o processo, nao
+# para a montagem. A pasta fantasma entao entrava em $(LIVROS) e passava a
+# aparecer no `make help` e no `make all`, e o usuario nao conseguia apagar
+# sem sudo. Foi assim que nasceu um "livros/livros/" aqui.
+#
+# Conferir a pasta ANTES de chamar o Docker mata o problema na origem, e de
+# quebra troca o "Could not find file 'main.tex'" do latexmk por uma mensagem
+# que diz qual pasta faltou e quais existem.
+define check-livro
+	@if [ -z "$(LIVRO)" ]; then \
+		echo "Erro: informe a pasta do livro com LIVRO=<pasta>"; \
+		echo "Livros disponiveis:"; \
+		for l in $(LIVROS); do echo "  - $$l"; done; \
+		exit 1; \
+	fi
+	@if [ ! -d "livros/$(LIVRO)" ]; then \
+		echo "Erro: nao existe a pasta livros/$(LIVRO)"; \
+		echo "Livros disponiveis:"; \
+		for l in $(LIVROS); do echo "  - $$l"; done; \
+		echo "Dica: LIVRO leva so o nome da pasta, sem o 'livros/' na frente."; \
+		exit 1; \
+	fi
+endef
+
 help:
 	@echo "First-time setup: nothing to do -- the LaTeX image is built automatically"
 	@echo "the first time you build a book. That first run takes several minutes;"
@@ -74,10 +102,7 @@ docker-build:
 # Build a specific book's PDF using latexmk inside Docker.
 # Usage: make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil [texlive|overleaf]
 build:
-	@if [ -z "$(LIVRO)" ]; then \
-		echo "Error: Please specify the book folder using LIVRO=<folder_name>"; \
-		exit 1; \
-	fi
+	$(check-livro)
 	@if ! docker image inspect $(BUILD_IMAGE) >/dev/null 2>&1; then \
 		echo ""; \
 		echo "LaTeX image '$(BUILD_IMAGE)' not found locally -- building it now."; \
@@ -98,19 +123,13 @@ pdf: build
 
 # Convert a book's LaTeX to DOCX (MS Word)
 docx:
-	@if [ -z "$(LIVRO)" ]; then \
-		echo "Error: Please specify the book folder using LIVRO=<folder_name>"; \
-		exit 1; \
-	fi
+	$(check-livro)
 	$(DOCKER_RUN) -v "$(shell pwd)/livros/$(LIVRO):/data" $(DOCKER_IMAGE_PANDOC) -s main.tex -o main.docx --citeproc --bibliography=references.bib --toc -M title="$(TITLE)" -M author="$(AUTHOR)"
 	@echo ">> Generated: livros/$(LIVRO)/main.docx"
 
 # Convert a book's LaTeX to ODT (LibreOffice)
 odt:
-	@if [ -z "$(LIVRO)" ]; then \
-		echo "Error: Please specify the book folder using LIVRO=<folder_name>"; \
-		exit 1; \
-	fi
+	$(check-livro)
 	$(DOCKER_RUN) -v "$(shell pwd)/livros/$(LIVRO):/data" $(DOCKER_IMAGE_PANDOC) -s main.tex -o main.odt --citeproc --bibliography=references.bib --toc -M title="$(TITLE)" -M author="$(AUTHOR)"
 	@echo ">> Generated: livros/$(LIVRO)/main.odt"
 
@@ -134,10 +153,7 @@ all:
 # sobrescrevem no lugar. O que sai daqui e so o entulho intermediario do
 # LaTeX (.aux, .log, .fls, ...), que o .gitignore ja mantem fora do repo.
 clean-one:
-	@if [ -z "$(LIVRO)" ]; then \
-		echo "Error: Please specify the book folder using LIVRO=<folder_name>"; \
-		exit 1; \
-	fi
+	$(check-livro)
 	rm -rf livros/$(LIVRO)/*.aux livros/$(LIVRO)/*.log livros/$(LIVRO)/*.out livros/$(LIVRO)/*.toc livros/$(LIVRO)/*.lof livros/$(LIVRO)/*.lot \
 		livros/$(LIVRO)/*.bbl livros/$(LIVRO)/*.blg livros/$(LIVRO)/*.fls livros/$(LIVRO)/*.fdb_latexmk livros/$(LIVRO)/*.synctex.gz \
 		livros/$(LIVRO)/*.pdfxref
