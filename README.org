@@ -1,14 +1,13 @@
-* Ruas do Ipiranga e Historia do Brasil
+* PTCC Etec -- Monografias (TCC) em LaTeX
 
-(Elaborado pelo Gemini)
-
-Este projeto é uma estrutura modular em LaTeX para a escrita de livros, utilizando Docker para garantir um ambiente de compilacao consistente e portatil.
+Este projeto é uma estrutura modular em LaTeX para a escrita de monografias (Trabalho de Conclusão de Curso) de alunos de Etec, utilizando Docker para garantir um ambiente de compilacao consistente e portatil.
 
 ** Estrutura do Projeto
 
-- =containers/= -- Definições Docker usadas para compilar qualquer livro, em dois engines: =Dockerfile= (texlive, o padrao) e =Dockerfile.overleaf= (espelho do ambiente do Overleaf).
-- =latex-shared/cls/livro.cls= -- Classe LaTeX compartilhada por todos os livros (margens, pacotes basicos, etc.).
-- =livros/<nome-do-livro>/= -- Cada livro vive em sua propria pasta, com seu proprio `main.tex`, `references.bib`, `chapters/` e `figures/`.
+- =containers/= -- Definições Docker usadas para compilar qualquer monografia, em dois engines: =Dockerfile= (texlive, o padrao) e =Dockerfile.overleaf= (espelho do ambiente do Overleaf).
+- =latex-shared/cls/monografia.cls= -- Classe LaTeX compartilhada por todas as monografias (TCC), configurada conforme o Manual de TCC do CPS (ver =documentacao/index.org=, secao "Monografias (TCC)").
+- =latex-shared/cls/livro.cls= -- Classe LaTeX usada pelo exemplo =monografias/monografia-exemplo1/= (layout de livro, nao segue as normas ABNT/CPS -- ver nota abaixo).
+- =monografias/<nome-do-aluno>/= -- Cada TCC vive em sua propria pasta, com seu proprio `main.tex`, `references.bib`, `chapters/` e `figures/`.
 - =mk/engine.mk= -- Logica compartilhada que permite escolher o engine do PDF com `make pdf texlive` / `make pdf overleaf`.
 
 
@@ -18,48 +17,48 @@ O fluxo de trabalho foi desenhado para ser simples e eficiente, utilizando ferra
 
 *** 1. Escrevendo o Conteudo
 
-- Os capitulos de cada livro estão localizados em `livros/<nome-do-livro>/chapters/`.
+- Os capitulos de cada monografia estão localizados em `monografias/<nome-do-aluno>/chapters/`.
 
-- Cada arquivo `.tex` representa um capitulo ou secao.
+- Cada arquivo `.tex` representa um capitulo ou secao (introducao, desenvolvimento, consideracoes finais...).
 
 - Para adicionar um novo capitulo:
-  1. Crie um novo arquivo em `livros/<nome-do-livro>/chapters/` (ex: `02-historia.tex`).
-  2. Adicione `\input{chapters/02-historia.tex}` no arquivo `main.tex` do livro, dentro do bloco de capitulos.
+  1. Crie um novo arquivo em `monografias/<nome-do-aluno>/chapters/` (ex: `04-metodologia.tex`).
+  2. Adicione `\input{chapters/04-metodologia.tex}` no arquivo `main.tex` da monografia, dentro do bloco textual.
 
-- Configuracoes de pacotes e estilos comuns a todos os livros ficam em `latex-shared/cls/livro.cls`. Um pacote extra usado por um unico livro pode ser adicionado direto no `main.tex` dele, logo apos o `\documentclass`.
+- Configuracoes de pacotes e estilos comuns a todas as monografias ficam em `latex-shared/cls/monografia.cls`. Um pacote extra usado por uma unica monografia pode ser adicionado direto no `main.tex` dela, logo apos o `\documentclass`.
 
-- Para iniciar um novo livro, crie uma pasta em `livros/<nome-do-livro>/` seguindo a mesma estrutura de `livros/ruas-do-ipiranga-e-historia-do-brasil/`. Detalhes em [[file:documentacao/index.org][documentacao/index.org]].
+- Para iniciar uma nova monografia, crie uma pasta em `monografias/<nome-do-aluno>/` seguindo a mesma estrutura de `monografias/exemplo-aluno/`. Detalhes em [[file:documentacao/index.org][documentacao/index.org]].
 
 
 *** 2. Gerando o PDF e Outros Formatos (Build)
 
 Utilizamos Docker para evitar a necessidade de instalar ferramentas localmente. O guia completo, com todos os comandos e solucao de problemas, esta em [[file:documentacao/index.org][documentacao/index.org]].
 
-Nao e preciso preparar nada antes: se a imagem Docker do engine escolhido ainda nao existir na maquina, o proprio `make` a constroi automaticamente antes de compilar o livro. Essa primeira execucao demora alguns minutos (ela baixa uma distribuicao TeX Live inteira); das proximas vezes a imagem ja esta pronta e o build comeca na hora.
+Nao e preciso preparar nada antes: se a imagem Docker do engine escolhido ainda nao existir na maquina, o proprio `make` a constroi automaticamente antes de compilar a monografia. Essa primeira execucao demora alguns minutos (ela baixa uma distribuicao TeX Live inteira); das proximas vezes a imagem ja esta pronta e o build comeca na hora.
 
 Resumo rapido:
   #+begin_src bash
-  make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o PDF -> main.pdf
-  make docx  LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o DOCX
-  make odt   LIVRO=ruas-do-ipiranga-e-historia-do-brasil      # gera o ODT
-  make clean                                                  # limpa os artefatos gerados
+  make build-tcc ALUNO=exemplo-aluno      # gera o PDF -> main.pdf
+  make docx-tcc  ALUNO=exemplo-aluno      # gera o DOCX (best-effort, ver documentacao/index.org)
+  make odt-tcc   ALUNO=exemplo-aluno      # gera o ODT (best-effort, ver documentacao/index.org)
+  make clean-tcc                          # limpa os artefatos gerados
   #+end_src
 
-Por padrao o PDF e compilado com a imagem =texlive/texlive= pinada (=containers/Dockerfile=). Para compilar com a imagem espelho do Overleaf (=containers/Dockerfile.overleaf=) -- util para conferir se o livro tambem compila la antes de subir para o Overleaf --, basta adicionar a palavra `overleaf` ao comando (`texlive` tambem funciona, e o padrao explicito). O nome do PDF gerado reflete a escolha, entao os dois podem conviver:
+Por padrao o PDF e compilado com a imagem =texlive/texlive= pinada (=containers/Dockerfile=). Para compilar com a imagem espelho do Overleaf (=containers/Dockerfile.overleaf=) -- util para conferir se a monografia tambem compila la antes de subir para o Overleaf --, basta adicionar a palavra `overleaf` ao comando (`texlive` tambem funciona, e o padrao explicito). O nome do PDF gerado reflete a escolha, entao os dois podem conviver:
 
   #+begin_src bash
-  make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil overleaf     # gera main-overleaf.pdf
-  make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil texlive      # gera main.pdf (padrao, explicito)
+  make build-tcc ALUNO=exemplo-aluno overleaf     # gera main-overleaf.pdf
+  make build-tcc ALUNO=exemplo-aluno texlive      # gera main.pdf (padrao, explicito)
   #+end_src
 
-De dentro da pasta do livro funciona igual: `make pdf overleaf` (gera =main-overleaf.pdf=) ou so `make pdf` (gera =main.pdf=).
+De dentro da pasta da monografia funciona igual: `make pdf overleaf` (gera =main-overleaf.pdf=) ou so `make pdf` (gera =main.pdf=).
 
 *** 3. Compartilhando com o Overleaf
-Os livros usam a classe compartilhada `latex-shared/cls/livro.cls`, entao o `.zip` para o Overleaf precisa incluir tanto a pasta do livro quanto `latex-shared/`, mantendo a mesma estrutura relativa entre elas:
-1. Compacte `livros/<nome-do-livro>/` e `latex-shared/` juntos em um arquivo `.zip` (ignore o `.pdf`), preservando as pastas.
+As monografias usam a classe compartilhada `latex-shared/cls/monografia.cls`, entao o `.zip` para o Overleaf precisa incluir tanto a pasta da monografia quanto `latex-shared/`, mantendo a mesma estrutura relativa entre elas:
+1. Compacte `monografias/<nome-do-aluno>/` e `latex-shared/` juntos em um arquivo `.zip` (ignore o `.pdf`), preservando as pastas.
 2. No Overleaf, escolha "New Project" > "Upload Project".
 3. Envie o arquivo `.zip`.
-4. Ajuste o "Main document" do projeto Overleaf para `livros/<nome-do-livro>/main.tex`, se necessario.
+4. Ajuste o "Main document" do projeto Overleaf para `monografias/<nome-do-aluno>/main.tex`, se necessario.
 
 
 *** 4. Controle de Versao (Git)
@@ -69,12 +68,22 @@ Os livros usam a classe compartilhada `latex-shared/cls/livro.cls`, entao o `.zi
   git commit -m "Descricao da alteracao"
   git push origin main
   #+end_src
-- O arquivo `.gitignore` ja esta configurado para nao incluir arquivos temporarios e o PDF no repositorio.
+- O arquivo `.gitignore` ja esta configurado para nao incluir arquivos temporarios no repositorio (o PDF de cada monografia e a excecao: e versionado como entregavel, junto com o DOCX/ODT).
+
+*** Nota sobre =monografias/monografia-exemplo1/=
+Esta pasta (antigo livro "Ruas do Ipiranga e Historia do Brasil") ainda usa `latex-shared/cls/livro.cls`, um layout de livro comercial que *nao* segue as normas ABNT/CPS -- serve apenas de exemplo/legado, nao de modelo para um TCC novo. Para um TCC novo, copie `monografias/exemplo-aluno/` (usa `latex-shared/cls/monografia.cls`, compativel com o Manual de TCC do CPS).
 
 
 * Analise do Projeto
 
 Analise feita em 2026-07-29, sobre o commit =9e53834= ("organizacao do projeto").
+
+*Nota (2026-08-20): esta analise e um retrato historico, anterior ao pivot do
+projeto para monografias (TCC) e a posterior fusao de =livros/= dentro de
+=monografias/=. Referencias a =livros/=, "livro" como produto final, ou a
+estrutura de pastas descrita aqui nao refletem mais o estado atual do
+repositorio -- ver a secao "Estrutura do Projeto" no topo deste arquivo e
+=documentacao/index.org= para a estrutura vigente.*
 
 ** Resumo Executivo
 

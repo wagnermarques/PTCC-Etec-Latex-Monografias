@@ -105,12 +105,29 @@ texput.log
 # Por padrao, nenhum PDF entra no repositorio...
 *.pdf
 
-# ...exceto os PDFs dos livros em livros/<livro>/, que sao versionados e
-# publicados (ex.: livros/<livro>/main.pdf e main-overleaf.pdf, gerados por
-# `make pdf LIVRO=<livro> [texlive|overleaf]`).
-!livros/**/*.pdf
+# ...exceto os PDFs das monografias em monografias/<aluno>/, que sao
+# versionados e publicados (ex.: monografias/<aluno>/main.pdf e
+# main-overleaf.pdf, gerados por `make pdf [texlive|overleaf]` de dentro da
+# pasta, ou `make build-tcc ALUNO=<aluno>` na raiz).
+!monografias/**/*.pdf
+
+# ...e o manual de TCC do CPS usado como fonte de referencia para
+# latex-shared/cls/monografia.cls (nao e gerado pelo build, e baixado uma
+# vez -- ver documentacao/project_tcc_pivot ou o proprio README).
+!documentacao/referencias/*.pdf
 
 # ==========================================================================
 # Pasta de rascunho/material de referencia, nao faz parte do build
 # ==========================================================================
 temp/
+
+# ==========================================================================
+# Cache local do Emacs deste repositorio (ides/emacs/init.el)
+# ==========================================================================
+# .emacs-revinfor/ e o user-emacs-directory de ides/emacs/init.el: pacotes
+# baixados/compilados pelo straight.el (inclui o AUCTeX, cujo proprio build
+# gera .log/.aux internos), backups, auto-save e cache do treemacs. E gerado
+# do zero na primeira vez que se abre o Emacs com essa config (ver
+# ides/emacs/README.org) -- nunca deve ser versionado, do mesmo jeito que um
+# node_modules/ ou .venv/.
+ides/emacs/.emacs-revinfor/

@@ -1,0 +1,131 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{aberturacapitulo}[2026/08/11 Abertura de capitulo -- titulo em tres idiomas e autor]
+
+% ---------------------------------------------------------------------------
+% ABERTURA DE CAPITULO (pagina 15 da edicao de referencia LIVRO24-EFD)
+%
+% Na referencia o capitulo NAO abre com "1 INTRODUCAO". Abre com o titulo do
+% capitulo repetido em TRES IDIOMAS (portugues, ingles e espanhol), em caixa
+% alta, centralizado, um bloco embaixo do outro; e logo abaixo o nome do autor,
+% alinhado a direita. O "INTRODUCAO" que aparece em seguida ja e uma SECAO do
+% capitulo -- nao o titulo dele.
+%
+% A pagina tambem nao leva cabecalho corrente: so o folio no pe. E o bloco de
+% titulo comeca ACIMA da mancha normal do miolo (43,6 pt do topo do papel,
+% contra os ~65 pt do corpo), por isso a subida negativa em \abertura@subida.
+%
+% Como as demais pre-textuais, este arquivo e so FORMA: o texto vem das
+% variaveis do livro (variaveis.tex), passadas pelos campos abaixo. Por isso
+% ele segue em ASCII puro, sem acento -- todo texto acentuado mora nos .tex.
+%
+% Uso (no main.tex do livro):
+%   \usepackage{../../latex-shared/sty/aberturacapitulo}
+% e, no arquivo do capitulo:
+%   \aberturaTituloPortugues{\varPageIntroducaoTituloEmPortugues}
+%   \aberturaTituloIngles{\varPageIntroducaoTituloEmIngles}
+%   \aberturaTituloEspanhol{\varPageIntroducaoTituloEspanhol}
+%   \aberturaAutor{\varPageIntroducaoAutorNomeEmbaixoDoTitulo}
+%   \fazeraberturadecapitulo
+% ---------------------------------------------------------------------------
+
+\RequirePackage{xcolor}
+\RequirePackage{setspace}
+\RequirePackage{fancyhdr}
+
+% Se o pacote for usado fora da classe "livro", garante um \headingfont valido.
+\providecommand{\headingfont}{\sffamily\bfseries}
+
+% --- Campos preenchidos pelo livro -----------------------------------------
+% Escreva os titulos em caixa NORMAL: a CAIXA ALTA e efeito de estilo, aplicada
+% aqui embaixo com \MakeUppercase, como na referencia.
+\def\abertura@titulopt{}
+\def\abertura@tituloen{}
+\def\abertura@tituloes{}
+\def\abertura@autor{}
+\newcommand{\aberturaTituloPortugues}[1]{\def\abertura@titulopt{#1}}
+\newcommand{\aberturaTituloIngles}[1]{\def\abertura@tituloen{#1}}
+\newcommand{\aberturaTituloEspanhol}[1]{\def\abertura@tituloes{#1}}
+\newcommand{\aberturaAutor}[1]{\def\abertura@autor{#1}}
+
+% --- Medidas e cores do desenho --------------------------------------------
+% Medidas tiradas da pagina 15 da referencia com `pdftotext -f 15 -l 15 -bbox`;
+% cores por amostragem de pixel no render em 300 dpi.
+%
+% Os tres blocos de titulo saem com 21,6 pt de entrelinha e 38,6 pt entre a
+% ultima linha de um bloco e a primeira do seguinte -- ou seja, 17,0 pt de
+% respiro extra entre blocos.
+% O corpo saiu da largura da primeira linha do titulo em portugues: 511,95 pt
+% na referencia, contra 506,44 pt quando composta a 18 pt.
+\newcommand{\aberturaCorpoTitulo}{18.2}
+\newcommand{\aberturaEntrelinhaTitulo}{21.6}
+\newcommand{\aberturaEspacoEntreTitulos}{17.2pt}
+
+% O autor cai 45,9 pt abaixo da ultima linha do terceiro titulo. O corpo veio
+% da largura de "Neusa Maria Dal Ri": 104,02 pt na referencia contra 95,00 pt
+% a 11 pt.
+\newcommand{\aberturaCorpoAutor}{12}
+\newcommand{\aberturaEspacoAutor}{31pt}
+
+% Subida a partir do topo da mancha ate onde o titulo comeca na referencia
+% (43,6 pt do topo do papel, contra os ~65 pt onde o corpo comecaria).
+\newcommand{\aberturaSubidaValor}{40.4pt}
+\newcommand{\aberturaSubida}[1]{\renewcommand{\aberturaSubidaValor}{#1}}
+
+% O livro usa tres tons, nao preto puro: cinza mais escuro nos titulos grandes,
+% um pouco mais claro nos titulos de secao, e quase-preto no texto corrido. O
+% autor sai na cor do corpo.
+\definecolor{aberturacortitulo}{RGB}{68,65,65}
+\definecolor{aberturacorautor}{RGB}{35,31,32}
+
+% --- Pagina sem cabecalho corrente -----------------------------------------
+% A "plain" da classe traz o cabecalho de volta; a abertura de capitulo na
+% referencia nao tem cabecalho nenhum, so o folio.
+\fancypagestyle{aberturacapitulo}{%
+    \fancyhf{}%
+    \fancyfoot[C]{\normalfont\small\thepage}%
+    \renewcommand{\headrulewidth}{0pt}%
+    \renewcommand{\footrulewidth}{0pt}%
+}
+
+% --- Um bloco de titulo ----------------------------------------------------
+% #1 = o texto do titulo, em caixa normal
+\newcommand{\abertura@bloco}[1]{%
+    {\centering\setlength{\parindent}{0pt}%
+     \color{aberturacortitulo}%
+     \headingfont
+     \fontsize{\aberturaCorpoTitulo}{\aberturaEntrelinhaTitulo}\selectfont
+     \MakeUppercase{#1}\par}%
+}
+
+% ---------------------------------------------------------------------------
+% \fazeraberturadecapitulo -- abre a pagina do capitulo
+%
+% O \begingroup/\endgroup segura o \setstretch{1.0}: sem ele a entrelinha
+% simples usada nos titulos VAZARIA para o texto do capitulo, que deve seguir
+% no 1,30 da Camada 3 da classe.
+%
+% O \refstepcounter{chapter} faz o papel que o \chapter faria: numera o
+% capitulo (para que as secoes continuem saindo 1.1, 1.2, ...) e zera o
+% contador de secao. O titulo em si nao passa pela Camada 4 da classe porque
+% aqui ele nao e uma linha so -- sao tres blocos e um nome.
+% ---------------------------------------------------------------------------
+\newcommand{\fazeraberturadecapitulo}{%
+\clearpage
+\thispagestyle{aberturacapitulo}%
+\refstepcounter{chapter}%
+\addcontentsline{toc}{chapter}{\abertura@titulopt}%
+\begingroup
+\setstretch{1.0}%
+\vspace*{-\aberturaSubidaValor}%
+\abertura@bloco{\abertura@titulopt}%
+\vspace{\aberturaEspacoEntreTitulos}%
+\abertura@bloco{\abertura@tituloen}%
+\vspace{\aberturaEspacoEntreTitulos}%
+\abertura@bloco{\abertura@tituloes}%
+\vspace{\aberturaEspacoAutor}%
+{\raggedleft\setlength{\parindent}{0pt}%
+ \color{aberturacorautor}%
+ \normalfont\fontsize{\aberturaCorpoAutor}{13}\selectfont
+ \abertura@autor\par}%
+\endgroup
+}

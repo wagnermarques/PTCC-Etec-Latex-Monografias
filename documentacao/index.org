@@ -1,12 +1,12 @@
-#+TITLE: Guia de Build - Como Gerar os PDFs dos Livros
+#+TITLE: Guia de Build - Como Gerar os PDFs das Monografias
 #+LANGUAGE: pt-BR
 
 * Visao Geral
 
-Este projeto guarda um ou mais livros escritos em LaTeX, cada um em
-sua propria pasta dentro de =livros/=.
+Este projeto guarda as monografias (TCC) de alunos de Etec escritas em
+LaTeX, cada uma em sua propria pasta dentro de =monografias/=.
 
-Todo o processo de compilação (que gera o pdf de cada livro) roda
+Todo o processo de compilação (que gera o pdf de cada monografia) roda
 dentro de containers Docker, entao voce nao precisa instalar TeX Live,
 Pandoc ou qualquer dependencia LaTeX na sua maquina.
 
@@ -31,35 +31,38 @@ docker info
 │   └── Dockerfile.overleaf        # Imagem LaTeX espelho do Overleaf (engine overleaf)
 ├── latex-shared/
 │   └── cls/
-│       └── livro.cls              # Classe LaTeX compartilhada por todos os livros
-├── livros/
-│   └── <nome-do-livro>/           # Texto, figuras e bibliografia de um livro
-│       ├── main.tex               # Documento principal (usa a classe "livro")
+│       ├── monografia.cls          # Classe LaTeX compartilhada por todas as monografias (TCC)
+│       └── livro.cls               # Classe LaTeX de =monografias/monografia-exemplo1/= (legado, nao-ABNT)
+├── monografias/
+│   └── <nome-do-aluno>/           # TCC de um aluno (uma pasta por aluno)
+│       ├── main.tex               # Documento principal (usa a classe "monografia")
 │       ├── references.bib         # Bibliografia
-│       ├── chapters/              # Um arquivo .tex por capitulo
-│       ├── figures/               # Imagens usadas no livro
-│       ├── main.pdf               # Gerado por `make build` (engine texlive, nao versionado)
-│       ├── main-overleaf.pdf      # Gerado por `make build overleaf` (nao versionado)
-│       ├── main.docx              # Gerado por `make docx`
-│       └── main.odt               # Gerado por `make odt`
+│       ├── chapters/              # Introducao, desenvolvimento, consideracoes finais...
+│       ├── figures/                # Imagens usadas na monografia
+│       ├── main.pdf               # Gerado por `make pdf` (engine texlive, versionado)
+│       ├── main-overleaf.pdf      # Gerado por `make pdf overleaf` (versionado)
+│       ├── main.docx              # Gerado por `make docx` (best-effort, ver secao "Limitacoes do DOCX/ODT")
+│       └── main.odt               # Gerado por `make odt` (best-effort, ver secao "Limitacoes do DOCX/ODT")
 ├── documentacao/
-│   └── index.org                  # Este guia
+│   ├── index.org                  # Este guia
+│   └── referencias/
+│       └── Manual-TCC-Etecs_2022_2a.Edicao.pdf  # Manual de TCC do CPS (fonte normativa da classe monografia)
 ├── mk/
-│   ├── livro.mk                   # Logica compartilhada dos comandos "de dentro do livro"
+│   ├── monografia.mk              # Logica compartilhada dos comandos "de dentro da monografia"
 │   └── engine.mk                  # Logica compartilhada da escolha de engine (texlive/overleaf)
 └── Makefile                       # Todos os comandos de build
 #+end_example
 
-Repare que cada pasta em =livros/<nome-do-livro>/= tambem tem seu proprio =Makefile= de uma linha (`include ../../mk/livro.mk`). E ele que permite rodar `make pdf`, `make docx`, `make odt` e `make clean` de dentro da pasta do livro, como mostrado na proxima secao.
+Repare que cada pasta em =monografias/<nome-do-aluno>/= tambem tem seu proprio =Makefile= de uma linha (`include ../../mk/monografia.mk`). E ele que permite rodar `make pdf`, `make docx`, `make odt` e `make clean` de dentro da pasta, como mostrado na proxima secao.
 
-Cada livro guarda seu proprio texto, bibliografia e figuras em =livros/<nome-do-livro>/=, e todo artefato gerado (PDF, DOCX, ODT, e os arquivos intermediarios do LaTeX) tambem e escrito ali dentro -- nada e criado na raiz do projeto. A unica coisa que os livros compartilham entre si e a classe LaTeX em =latex-shared/cls/livro.cls= (veja a proxima secao).
+Cada monografia guarda seu proprio texto, bibliografia e figuras em =monografias/<nome-do-aluno>/=, e todo artefato gerado (PDF, DOCX, ODT, e os arquivos intermediarios do LaTeX) tambem e escrito ali dentro -- nada e criado na raiz do projeto. A maioria das monografias compartilha a classe LaTeX em =latex-shared/cls/monografia.cls= (veja a secao "Classe LaTeX Compartilhada" abaixo); a excecao e =monografias/monografia-exemplo1/=, um exemplo legado que usa =latex-shared/cls/livro.cls= (layout de livro comercial, nao-ABNT -- nao use como modelo para um TCC novo).
 
 * Primeiro Uso: A Imagem Docker e Construida Sozinha
 
 Nao ha nenhum passo de preparacao antes do primeiro build. Quando voce roda
-=make build= (ou =make pdf= de dentro da pasta do livro), o Makefile verifica se
-a imagem Docker do engine escolhido ja existe na maquina e, se nao existir, a
-constroi automaticamente antes de compilar o livro.
+=make build-tcc= (ou =make pdf= de dentro da pasta da monografia), o Makefile
+verifica se a imagem Docker do engine escolhido ja existe na maquina e, se
+nao existir, a constroi automaticamente antes de compilar a monografia.
 
 *Essa primeira execucao demora* -- alguns minutos e alguns GB de download, porque
 uma distribuicao TeX Live inteira e baixada. E uma espera unica: a imagem fica
@@ -78,21 +81,21 @@ make docker-build overleaf   # imagem espelho do Overleaf
 
 * Comandos Disponiveis
 
-Todos os comandos abaixo devem ser executados na raiz do projeto. Use =LIVRO=<nome-da-pasta>= para indicar qual livro voce quer processar (o nome e o da pasta dentro de =livros/=).
+Todos os comandos abaixo devem ser executados na raiz do projeto. Use =ALUNO=<nome-da-pasta>= para indicar qual monografia voce quer processar (o nome e o da pasta dentro de =monografias/=).
 
-** Listar os livros disponiveis
+** Listar as monografias disponiveis
 
 #+begin_src bash
 make help
 #+end_src
 
-** Gerar o PDF de um livro
+** Gerar o PDF de uma monografia
 
 #+begin_src bash
-make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil
+make build-tcc ALUNO=exemplo-aluno
 #+end_src
 
-O arquivo gerado fica em =livros/ruas-do-ipiranga-e-historia-do-brasil/main.pdf=.
+O arquivo gerado fica em =monografias/exemplo-aluno/main.pdf=.
 
 *** Escolhendo o engine de compilacao (texlive ou overleaf)
 
@@ -100,28 +103,30 @@ Por padrao o PDF e compilado com a imagem =texlive/texlive= pinada por digest
 (definida em =containers/Dockerfile=). Existe uma segunda imagem, definida em
 =containers/Dockerfile.overleaf=, que espelha o ambiente de compilacao do
 Overleaf (=ghcr.io/ayaka-notes/texlive-full=) -- util para conferir, antes de
-subir o livro para o Overleaf, que ele tambem compila la sem surpresas.
+subir a monografia para o Overleaf, que ela tambem compila la sem surpresas.
 
 Para escolher o engine, adicione a palavra `texlive` ou `overleaf` ao comando
 (nao e `ENGINE=overleaf`, embora isso tambem funcione -- veja o comentario em
 =mk/engine.mk= se quiser entender o truque por tras disso):
 
 #+begin_src bash
-make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil overleaf    # gera main-overleaf.pdf
-make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil texlive     # gera main.pdf (padrao, explicito)
+make build-tcc ALUNO=exemplo-aluno overleaf    # gera main-overleaf.pdf
+make build-tcc ALUNO=exemplo-aluno texlive     # gera main.pdf (padrao, explicito)
 #+end_src
 
 O nome do PDF gerado reflete o engine escolhido, entao os dois arquivos podem
-conviver na mesma pasta do livro sem um sobrescrever o outro:
+conviver na mesma pasta da monografia sem um sobrescrever o outro:
 
-| Comando                          | Engine   | Arquivo gerado |
-|-----------------------------------+----------+----------------|
-| =make build LIVRO=<livro>=        | texlive  | =main.pdf=      |
-| =make build LIVRO=<livro> texlive= | texlive  | =main.pdf=      |
-| =make build LIVRO=<livro> overleaf= | overleaf | =main-overleaf.pdf= |
+| Comando                                    | Engine   | Arquivo gerado      |
+|---------------------------------------------+----------+---------------------|
+| =make build-tcc ALUNO=<aluno>=              | texlive  | =main.pdf=           |
+| =make build-tcc ALUNO=<aluno> texlive=      | texlive  | =main.pdf=           |
+| =make build-tcc ALUNO=<aluno> overleaf=     | overleaf | =main-overleaf.pdf=  |
 
-=make clean= (e =make clean-one=) removem os dois arquivos =main.pdf= e
-=main-overleaf.pdf= de uma vez, independente do engine usado para gera-los.
+=make clean-tcc= (e =make clean-one-tcc=) removem os arquivos intermediarios do
+LaTeX de todas as monografias, independente do engine usado para gera-los
+(veja "Limpar os artefatos gerados" abaixo -- =main.pdf=/=main-overleaf.pdf=
+nao sao removidos, pois sao entregaveis versionados).
 
 Antes de escolher `overleaf`, confira a versao real do TeX Live do seu
 projeto no Overleaf (Menu > Settings > Compiler): o comentario no topo de
@@ -129,106 +134,144 @@ projeto no Overleaf (Menu > Settings > Compiler): o comentario no topo de
 que a imagem oficial do Overleaf nao pode ser usada diretamente (e gated
 atras do Overleaf Server Pro).
 
-** Gerar o DOCX (Microsoft Word) de um livro
+** Gerar o DOCX (Microsoft Word) de uma monografia
 
 #+begin_src bash
-make docx LIVRO=ruas-do-ipiranga-e-historia-do-brasil
+make docx-tcc ALUNO=exemplo-aluno
 #+end_src
 
-Gera =livros/ruas-do-ipiranga-e-historia-do-brasil/main.docx= usando Pandoc.
+Gera =monografias/exemplo-aluno/main.docx= usando Pandoc. Leia a secao
+"Limitacoes do DOCX/ODT" antes de contar com esse arquivo para entrega.
 
-Por padrao o titulo e o autor usados no DOCX/ODT sao os do livro "Ruas do Ipiranga e Historia do Brasil". Para outro livro, informe titulo e autor:
+Por padrao o titulo e o autor usados no DOCX/ODT sao genericos ("Trabalho de
+Conclusao de Curso" / "Autor"). Para outra monografia, informe titulo e autor:
 
 #+begin_src bash
-make docx LIVRO=<nome-do-livro> TITLE="Outro Titulo" AUTHOR="Outro Autor"
+make docx-tcc ALUNO=<nome-do-aluno> TITLE="Outro Titulo" AUTHOR="Outro Autor"
 #+end_src
 
-** Gerar o ODT (LibreOffice) de um livro
+** Gerar o ODT (LibreOffice) de uma monografia
 
 #+begin_src bash
-make odt LIVRO=ruas-do-ipiranga-e-historia-do-brasil
+make odt-tcc ALUNO=exemplo-aluno
 #+end_src
 
-Gera =livros/ruas-do-ipiranga-e-historia-do-brasil/main.odt= usando Pandoc.
+Gera =monografias/exemplo-aluno/main.odt= usando Pandoc.
 
-** Gerar o PDF de todos os livros de uma vez
+** Gerar o PDF de todas as monografias de uma vez
 
 #+begin_src bash
-make all
+make all-tcc
 #+end_src
 
 ** Limpar os artefatos gerados
 
-Remove os arquivos intermediarios do LaTeX, alem de PDF/DOCX/ODT, de todos os livros:
+Remove os arquivos intermediarios do LaTeX de todas as monografias (PDF,
+DOCX e ODT nao sao removidos -- sao entregaveis versionados, regenerados no
+lugar por =build-tcc=/=docx-tcc=/=odt-tcc=):
 
 #+begin_src bash
-make clean
+make clean-tcc
 #+end_src
 
-* Rodando os Comandos de Dentro da Pasta do Livro
+* Rodando os Comandos de Dentro da Pasta da Monografia
 
-Para simplificar o dia a dia, voce nao precisa ficar na raiz do projeto nem digitar =LIVRO=<nome>= toda vez. Entre na pasta do livro e use os comandos curtos:
+Para simplificar o dia a dia, voce nao precisa ficar na raiz do projeto nem digitar =ALUNO=<nome>= toda vez. Entre na pasta da monografia e use os comandos curtos:
 
 #+begin_src bash
-cd livros/ruas-do-ipiranga-e-historia-do-brasil
+cd monografias/exemplo-aluno
 make pdf           # gera main.pdf (engine texlive, o padrao)
 make pdf overleaf  # gera main-overleaf.pdf (engine espelho do Overleaf)
 make docx          # gera main.docx
 make odt           # gera main.odt
-make clean         # remove os artefatos gerados so deste livro
+make clean         # remove os artefatos gerados so desta monografia
 make help          # lista os comandos disponiveis
 #+end_src
 
-Isso funciona porque cada pasta de livro tem um =Makefile= de uma linha que descobre o nome do livro pelo nome da propria pasta e delega o trabalho para o =Makefile= da raiz -- o resultado e identico ao de rodar `make build LIVRO=ruas-do-ipiranga-e-historia-do-brasil` na raiz.
+Isso funciona porque cada pasta de monografia tem um =Makefile= de uma linha que descobre o nome do aluno pelo nome da propria pasta e delega o trabalho para o =Makefile= da raiz -- o resultado e identico ao de rodar `make build-tcc ALUNO=exemplo-aluno` na raiz.
 
-Para usar um titulo/autor diferente do padrao ao gerar DOCX/ODT de dentro da pasta do livro:
+Para usar um titulo/autor diferente do padrao ao gerar DOCX/ODT de dentro da pasta da monografia:
 #+begin_src bash
 make docx TITLE="Outro Titulo" AUTHOR="Outro Autor"
 #+end_src
 
-* Classe LaTeX Compartilhada (latex-shared/cls/livro.cls)
+* Classe LaTeX Compartilhada (latex-shared/cls/monografia.cls)
 
-Todos os livros usam a mesma classe LaTeX, definida em =latex-shared/cls/livro.cls=. E ela quem centraliza o que e comum a qualquer livro deste projeto: a classe base (`book`, 12pt, A4), margens, pacotes basicos (`inputenc`, `fontenc`, `babel` em portugues, `graphicx`, `geometry`, `cite`, `hyperref`) e a configuracao padrao de links do PDF (`hyperref`).
+Quase todas as monografias usam a mesma classe LaTeX, definida em
+=latex-shared/cls/monografia.cls=. E uma configuracao fina em cima do
+[[https://www.abntex.net.br/][abnTeX2]] (classe =abntex2= + pacote
+=abntex2cite=), ajustada para bater com os numeros especificos exigidos pelo
+"Manual de Trabalho de Conclusao de Curso (TCC) nas Etecs" (Centro Paula
+Souza, 2a ed., 2022), salvo em
+=documentacao/referencias/Manual-TCC-Etecs_2022_2a.Edicao.pdf= -- consulte a
+secao 3.1 ("Monografia") desse manual sempre que tiver duvida sobre o que
+entra em cada elemento pre-textual/textual/pos-textual, ou
+=documentacao/referencias/abntex2.pdf= para a lista completa de
+macros/ambientes que a classe =abntex2= ja oferece prontos (resumo, citacao
+longa, sumario, referencias, apendices, anexos etc.).
 
-No =main.tex= de um livro, isso aparece assim:
+No =main.tex= de uma monografia, isso aparece assim:
 
 #+begin_src latex
-\documentclass{../../latex-shared/cls/livro}
+\documentclass{../../latex-shared/cls/monografia}
 
-% Metadados especificos deste livro
-\hypersetup{pdftitle={Titulo do Livro}}
-
-\title{Titulo do Livro}
-\author{Nome do Autor}
-\date{\today}
+\titulo{Título do Trabalho de Conclusão de Curso}
+\autor{Nome Completo do Aluno}
+\local{Jales - SP}
+\data{\the\year}
+\instituicao{...}
+\orientador[Professor(a) responsável pelo TCC:]{Nome do(a) Professor(a)}
+\preambulo{...}
 
 \begin{document}
+\imprimircapa
+\imprimirfolhaderostopadrao
+\imprimirfolhadeaprovacaopadrao
 ...
 #+end_src
 
-O caminho =../../latex-shared/cls/livro= e relativo: a partir de =livros/<nome-do-livro>/main.tex=, sobe dois niveis ate a raiz do projeto e desce ate a classe. Se um livro precisar de um pacote LaTeX extra que os outros nao usam, basta adicionar `\usepackage{...}` no proprio =main.tex=, logo apos o `\documentclass` -- nao e preciso mexer em =livro.cls= para isso.
+O caminho =../../latex-shared/cls/monografia= e relativo: a partir de =monografias/<nome-do-aluno>/main.tex=, sobe dois niveis ate a raiz do projeto e desce ate a classe. Se uma monografia precisar de um pacote LaTeX extra que as outras nao usam, basta adicionar `\usepackage{...}` no proprio =main.tex=, logo apos o `\documentclass` -- nao e preciso mexer em =monografia.cls= para isso.
 
-Se, no futuro, algum ajuste valer para todos os livros (ex: trocar uma cor de link, adicionar um pacote que todo livro vai usar), o lugar certo para mudar e =latex-shared/cls/livro.cls=.
+Se, no futuro, algum ajuste valer para todas as monografias (ex: trocar a fonte, ajustar uma margem), o lugar certo para mudar e =latex-shared/cls/monografia.cls=.
 
 ** Atencao ao compartilhar para o Overleaf
 
-Como o =main.tex= de cada livro depende de =latex-shared/cls/livro.cls= por um caminho relativo, um =.zip= para o Overleaf precisa incluir as duas pastas -- =livros/<nome-do-livro>/= *e* =latex-shared/= --, preservando a mesma estrutura relativa entre elas. Zipar so a pasta do livro nao é mais suficiente.
+Como o =main.tex= de cada monografia depende de =latex-shared/cls/monografia.cls= por um caminho relativo, um =.zip= para o Overleaf precisa incluir as duas pastas -- =monografias/<nome-do-aluno>/= *e* =latex-shared/= --, preservando a mesma estrutura relativa entre elas. Zipar so a pasta da monografia nao é mais suficiente.
 
-* Adicionando um Novo Livro
+* Adicionando uma Nova Monografia
 
-1. Crie uma nova pasta em =livros/<nome-do-novo-livro>/=.
-2. Copie a estrutura de =livros/ruas-do-ipiranga-e-historia-do-brasil/= como ponto de partida (=main.tex=, =references.bib=, =chapters/=, =figures/= e o =Makefile= de uma linha com `include ../../mk/livro.mk`).
-3. No novo =main.tex=, mantenha `\documentclass{../../latex-shared/cls/livro}` e ajuste `\hypersetup{pdftitle=...}`, `\title{...}` e `\author{...}` para o novo livro.
-4. Rode `make help` na raiz para confirmar que o novo livro foi encontrado automaticamente.
-5. Compile com `make build LIVRO=<nome-do-novo-livro>` (na raiz) ou `make pdf` (de dentro da pasta do novo livro).
+1. Crie uma nova pasta em =monografias/<nome-do-aluno>/=.
+2. Copie a estrutura de =monografias/exemplo-aluno/= como ponto de partida
+   (=main.tex=, =references.bib=, =chapters/=, =figures/= e o =Makefile= de
+   uma linha com `include ../../mk/monografia.mk`).
+3. No novo =main.tex=, mantenha `\documentclass{../../latex-shared/cls/monografia}`
+   e preencha os campos no topo (`\titulo`, `\autor`, `\instituicao`,
+   `\orientador`, `\preambulo` etc.) com os dados reais do TCC.
+4. Rode `make help` na raiz para confirmar que a nova monografia foi
+   encontrada automaticamente.
+5. Compile com `make build-tcc ALUNO=<nome-do-aluno>` (na raiz) ou `make pdf`
+   (de dentro da pasta da monografia).
 
-Nao e preciso alterar o =Makefile= raiz nem o =Dockerfile= para adicionar um novo livro -- a lista de livros e descoberta automaticamente a partir das pastas dentro de =livros/=.
+Nao e preciso alterar o =Makefile= raiz nem o =Dockerfile= para adicionar uma
+monografia -- a lista e descoberta automaticamente a partir das pastas dentro
+de =monografias/=.
+
+* Limitacoes do DOCX/ODT
+
+=make docx-tcc=/=make odt-tcc= existem por conveniencia, mas o leitor de
+LaTeX do Pandoc nao entende as macros/ambientes proprios do abnTeX2
+(=\imprimircapa=, =\imprimirfolhaderostopadrao=, =resumo=, =citacao= etc.).
+Na pratica, isso significa que a capa, a folha de rosto, a folha de
+aprovacao e os resumos provavelmente vao sumir ou sair malformados no
+DOCX/ODT gerado. *O PDF e a saida confiavel para entrega* -- use o DOCX/ODT
+no maximo como rascunho de texto corrido para revisao, nao como o documento
+final.
 
 * Solucao de Problemas
 
 ** "Citation ... undefined" ou erro do bibtex na primeira compilacao
 
-O LaTeX com bibliografia (bibtex) as vezes precisa de mais de uma passada para resolver todas as citacoes -- isso e normal na primeira compilacao de um livro novo ou apos um `make clean`. Se aparecer um erro de citacao ou de bibtex na primeira tentativa, rode `make build LIVRO=<nome-do-livro>` novamente.
+O LaTeX com bibliografia (bibtex) as vezes precisa de mais de uma passada para resolver todas as citacoes -- isso e normal na primeira compilacao de uma monografia nova ou apos um `make clean-tcc`. Se aparecer um erro de citacao ou de bibtex na primeira tentativa, rode `make build-tcc ALUNO=<nome-do-aluno>` novamente.
 
 ** Arquivos gerados como do usuario "root"
 
@@ -238,7 +281,7 @@ Os comandos do Makefile ja rodam o container Docker com o mesmo usuario do seu s
 
 Se aparecer a mensagem "LaTeX image ... not found locally -- building it now" e o
 comando ficar varios minutos baixando coisas, esta tudo certo: o Makefile esta
-construindo a imagem Docker automaticamente antes de compilar o livro. Deixe
+construindo a imagem Docker automaticamente antes de compilar a monografia. Deixe
 terminar -- e uma espera unica, e o build do PDF continua sozinho logo depois.
 Nas proximas vezes a imagem ja existe e o build comeca na hora.
 
@@ -254,8 +297,8 @@ make docker-build overleaf   # imagem espelho do Overleaf
 
 * Controle de Versao (Git)
 
-- Os artefatos intermediarios do LaTeX (=.aux=, =.log=, =.bbl=, =.pdf=, etc.) sao ignorados pelo Git -- veja o =.gitignore= na raiz do projeto.
-- Os arquivos =main.docx= e =main.odt= de cada livro sao versionados normalmente, pois servem como entrega para quem nao usa LaTeX.
+- Os artefatos intermediarios do LaTeX (=.aux=, =.log=, =.bbl=, etc.) sao ignorados pelo Git -- veja o =.gitignore= na raiz do projeto.
+- Os arquivos =main.pdf=, =main-overleaf.pdf=, =main.docx= e =main.odt= de cada monografia sao versionados normalmente: o PDF por excecao explicita no =.gitignore= (=!monografias/**/*.pdf=), e o DOCX/ODT por nao estarem na lista de exclusao -- servem como entrega para quem nao usa LaTeX.
 - Depois de gerar ou atualizar os PDFs/DOCX/ODT, confira o que sera commitado:
   #+begin_src bash
   git status

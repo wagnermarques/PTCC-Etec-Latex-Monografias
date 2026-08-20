@@ -1,0 +1,138 @@
+% main.tex -- Monografia (TCC)
+%
+% Modelo de partida: copie esta pasta inteira (monografias/exemplo-aluno/)
+% para monografias/<seu-nome>/ e preencha os campos abaixo. A formatacao
+% (margens, fonte, espacamento, citacoes, numeracao de pagina) ja vem
+% pronta de latex-shared/cls/monografia.cls -- normalmente voce nao
+% precisa mexer nela, so escrever o conteudo.
+%
+% Consulte documentacao/referencias/Manual-TCC-Etecs_2022_2a.Edicao.pdf
+% (secao 3.1, "Monografia") sempre que tiver duvida sobre o que entra em
+% cada elemento pre-textual/textual/pos-textual.
+\documentclass{../../latex-shared/cls/monografia}
+
+% ============================================================
+% Dados do trabalho (usados na capa, folha de rosto e folha de
+% aprovacao -- preencha com os dados reais do seu TCC)
+% ============================================================
+\titulo{Título do Trabalho de Conclusão de Curso}
+\autor{Nome Completo do Aluno}
+\local{Jales - SP}
+\data{\the\year}
+
+\instituicao{%
+  Centro Estadual de Educação Tecnológica Paula Souza\par
+  Etec Dr. José Luiz Viana Coutinho\par
+  Curso Técnico em [Nome do Curso]%
+}
+
+\orientador[Professor(a) responsável pelo TCC:]{Nome do(a) Professor(a)}
+
+\preambulo{%
+  Trabalho de Conclusão de Curso apresentado ao Curso Técnico em
+  [Nome do Curso] da Etec Dr. José Luiz Viana Coutinho, orientado
+  pelo(a) Prof(a). [Nome do(a) orientador(a)], como requisito parcial
+  para obtenção do título de técnico em [Nome do Curso].%
+}
+
+% Metadados do PDF (opcional, mas recomendado)
+\hypersetup{pdftitle={\imprimirtitulo}, pdfauthor={\imprimirautor}}
+
+\begin{document}
+
+% ------------------------------------------------------------
+% Pre-textuais (Manual, 3.1.1)
+% ------------------------------------------------------------
+\imprimircapa
+\imprimirfolhaderostopadrao
+\imprimirfolhadeaprovacaopadrao
+
+% Dedicatoria, agradecimentos e epigrafe sao opcionais (Manual,
+% 3.1.1.3-3.1.1.5). Descomente se quiser usa-los:
+% \begin{dedicatoria}
+%   \vspace*{\fill}
+%   Aos meus pais.
+%   \vspace*{\fill}
+% \end{dedicatoria}
+%
+% \begin{agradecimentos}
+%   Agradeço a...
+% \end{agradecimentos}
+%
+% \begin{epigrafe}
+%   \vspace*{\fill}
+%   \begin{flushright}
+%     \textit{"Uma citação relacionada ao tema do trabalho."}\\
+%     Autor da citação
+%   \end{flushright}
+% \end{epigrafe}
+
+% Resumo em portugues (Manual, 3.1.1.6 -- obrigatorio)
+\begin{resumo}
+  Texto do resumo em português: um único parágrafo, sem tópicos,
+  apresentando visão geral do tema, objetivo, metodologia, resultados e
+  considerações finais do trabalho.
+
+  \vspace{\onelineskip}
+  \noindent
+  \textbf{Palavras-chave}: palavra-chave um; palavra-chave dois; palavra-chave três.
+\end{resumo}
+
+% Resumo em lingua estrangeira (Manual, 3.1.1.6 -- obrigatorio)
+\begin{resumo}[Abstract]
+  \begin{otherlanguage*}{english}
+    Abstract text in English: a single paragraph, no bullet points,
+    covering the overview of the theme, objective, methodology, results
+    and final considerations of the work.
+
+    \vspace{\onelineskip}
+    \noindent
+    \textbf{Keywords}: keyword one. keyword two. keyword three.
+  \end{otherlanguage*}
+\end{resumo}
+
+% Listas de ilustracoes/tabelas/siglas/simbolos sao opcionais (Manual,
+% 3.1.1.7-3.1.1.10). Ative se o trabalho tiver muitas ilustracoes/tabelas:
+% \listoffigures*
+% \listoftables*
+% \begin{siglas}
+%   \item[ABNT] Associação Brasileira de Normas Técnicas
+% \end{siglas}
+
+\pdfbookmark[0]{\contentsname}{toc}
+\tableofcontents*
+\cleardoublepage
+
+% ------------------------------------------------------------
+% Textuais (Manual, 3.1.2): introducao, desenvolvimento,
+% consideracoes finais. Cada arquivo em chapters/ e uma secao
+% primaria (\chapter), que comeca em pagina nova automaticamente.
+% ------------------------------------------------------------
+\textual
+
+\input{chapters/01-introducao}
+\input{chapters/02-desenvolvimento}
+\input{chapters/03-consideracoes-finais}
+
+% ------------------------------------------------------------
+% Pos-textuais (Manual, 3.1.16-3.1.19)
+% ------------------------------------------------------------
+\postextual
+
+\bibliography{references}
+
+% Apendices e anexos sao opcionais. Descomente e adicione arquivos em
+% chapters/ se o seu trabalho tiver algum:
+% \begin{apendicesenv}
+%   \partapendices
+%   \chapter{Título do apêndice}
+%   Texto do apêndice.
+% \end{apendicesenv}
+%
+% \begin{anexosenv}
+%   \partanexos
+%   \chapter{Título do anexo}
+%   Texto do anexo.
+% \end{anexosenv}
+
+\end{document}

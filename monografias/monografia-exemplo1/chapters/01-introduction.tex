@@ -1,0 +1,28 @@
+% ---------------------------------------------------------------------------
+% CAPITULO 1
+% Forma/desenho da abertura: latex-shared/sty/aberturacapitulo.sty
+% Montagem: este arquivo.
+% Texto da abertura: variaveis.tex (\varPageIntroducao*).
+%
+% Como na referencia, o capitulo abre com o titulo em tres idiomas e o nome do
+% autor -- e nao com "1 INTRODUCAO". O "Introdução" abaixo e uma SECAO do
+% capitulo, que e o papel que ele tem no original.
+% ---------------------------------------------------------------------------
+
+\aberturaTituloPortugues{\varPageIntroducaoTituloEmPortugues}
+\aberturaTituloIngles{\varPageIntroducaoTituloEmIngles}
+\aberturaTituloEspanhol{\varPageIntroducaoTituloEspanhol}
+\aberturaAutor{\varPageIntroducaoAutorNomeEmbaixoDoTitulo}
+
+\fazeraberturadecapitulo
+\label{chap:introducao}
+
+\section{Introdução}
+Esta é a introdução do livro sobre as ruas do Ipiranga e a história do Brasil.
+
+\section{O Bairro do Ipiranga}
+O Ipiranga é um dos bairros mais históricos de São Paulo. Aqui foi proclamada a independência do Brasil.
+
+\lipsum[1-2] % Generates dummy text
+
+Como mencionado em \cite{sample}, a história é fundamental.
